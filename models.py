@@ -354,7 +354,16 @@ class FinancialTrend(BaseModel):
 
 
 class DirectorProfile(BaseModel):
-    """One person on the board / promoter group (item 2)."""
+    """One person on the board / senior leadership (item 2).
+
+    `is_board_member` distinguishes statutory directors (Chairman, MD,
+    Independent, Non-Executive — the ones filed with NSE/BSE/MCA under
+    Companies Act §149) from C-suite executives (CFO, CTO, CHRO, etc.)
+    who are senior leadership but NOT on the board unless explicitly
+    appointed to it. Conflating the two is a common LLM extraction
+    failure that the renderer corrects by splitting into two visible
+    sub-sections.
+    """
     name: str
     designation: Optional[str] = None
     since_year: Optional[str] = None  # year (or "since YYYY") they took the current role
@@ -362,11 +371,42 @@ class DirectorProfile(BaseModel):
     background: Optional[str] = None
     other_directorships: List[str] = Field(default_factory=list)
     source_links: List[str] = Field(default_factory=list)
+    is_board_member: bool = False
+    # Director type per SEBI LODR classification — drives the badge color.
+    # One of: "chairman" | "independent" | "non_independent_executive"
+    # | "non_independent_non_executive" | "executive" | "c_suite" | None.
+    director_type: Optional[str] = None
+    is_chairman: bool = False
+    appointment_date: Optional[str] = None  # ISO-ish (e.g. "2023-06-01" or "June 2023")
+    source_tag: Optional[str] = None  # "nse_filing" | "annual_report" | "company_site" | "news" | "tavily"
+
+
+class DepartedDirector(BaseModel):
+    """A director / KMP who left the board within the last 5 years."""
+    name: str
+    designation: Optional[str] = None
+    departure_year: Optional[str] = None  # year they left (e.g. "2023", "March 2024")
+    departure_reason: Optional[str] = None  # "resigned", "retired", "term ended", etc.
+    source_links: List[str] = Field(default_factory=list)
+    is_board_member: bool = False
+    source_tag: Optional[str] = None
 
 
 class DirectorBlock(BaseModel):
+    """Section 2 payload — split into board members and senior leadership.
+
+    `directors` is the legacy union list (still populated for backward
+    compatibility with cached payloads). New code should read `board_members`
+    and `senior_leadership` instead — the renderer surfaces these as two
+    distinct sub-cards with different headings and badges.
+    """
     status: SectionStatus = Field(default_factory=SectionStatus)
     directors: List[DirectorProfile] = Field(default_factory=list)
+    board_members: List[DirectorProfile] = Field(default_factory=list)
+    senior_leadership: List[DirectorProfile] = Field(default_factory=list)
+    # Directors who LEFT the board in the most recent 5 years. Kept separate
+    # from `directors` so the renderer can show "Current" vs "Departed" groups.
+    departed_directors: List[DepartedDirector] = Field(default_factory=list)
 
 
 class PoliticalConnection(BaseModel):
@@ -379,6 +419,17 @@ class PoliticalConnection(BaseModel):
     # or "other" — drives badge color + grouping in the renderer.
     confidence: str = "low"  # high|medium|low
     source_links: List[str] = Field(default_factory=list)
+    # Entity-attribution metadata to prevent the "Rs 757 Cr donation from
+    # the Tata Group via Progressive Electoral Trust was attributed to TCS"
+    # class of error. When the listed entity itself is NOT the donor/actor,
+    # `donor_entity` carries the actual legal entity (e.g. "Tata Sons Pvt
+    # Ltd"), `entity_scope` flags it as a promoter-group finding, and the
+    # renderer surfaces a `[Promoter Group]` chip + disclaimer line.
+    donor_entity: Optional[str] = None
+    entity_scope: str = "listed_entity"  # "listed_entity" | "promoter_group" | "subsidiary" | "parent"
+    amount: Optional[str] = None  # exact figure when stated (e.g. "Rs 757.6 Cr")
+    period: Optional[str] = None  # year / fiscal year referenced
+    source_tag: Optional[str] = None  # "eci" | "annual_report" | "news" | "tavily"
 
 
 class PoliticalBlock(BaseModel):
@@ -413,6 +464,20 @@ class LegalCase(BaseModel):
     published: Optional[str] = None
     confidence: str = "low"
     source_links: List[str] = Field(default_factory=list)
+    # Resolution-status metadata. The Epic Systems case showed this gap
+    # clearly — the analyzer was reporting the intermediate "$420 M"
+    # appellate figure as if it were final, when the U.S. Supreme Court
+    # had already rejected TCS's last appeal in Nov 2023 and the
+    # settled damages were $140 M. `case_status` + `final_amount`
+    # + `last_updated` let the renderer surface "Closed / Final" instead
+    # of leaving the user to assume the case is still in motion.
+    case_status: str = "unknown"  # "active" | "appealed" | "final" | "settled" | "dismissed" | "closed" | "unknown"
+    jurisdiction: Optional[str] = None  # "U.S. District Court, Western District of Wisconsin"
+    original_award: Optional[str] = None  # "$940 million (2016 verdict)"
+    final_amount: Optional[str] = None  # "$140 million (after Supreme Court rejection Nov 2023)"
+    last_updated: Optional[str] = None  # most recent material development
+    entity_scope: str = "listed_entity"  # listed entity vs promoter group
+    source_tag: Optional[str] = None  # "bse_filing" | "nse_filing" | "court_record" | "news" | "tavily"
 
 
 class LegalBlock(BaseModel):
@@ -429,6 +494,18 @@ class PromoterInvestment(BaseModel):
     ticker: Optional[str] = None
     investment_value: Optional[str] = None
     source_links: List[str] = Field(default_factory=list)
+    # Status + scope metadata. CMC Ltd (merged into TCS 2015) and Vistara
+    # (merged into Air India 2024) used to appear as live cross-holdings;
+    # `entity_status` exposes the actual operational state so the renderer
+    # can warn on stale entries. `holding_type` separates entities TCS holds
+    # directly (subsidiaries, JVs, associates) from those held by the
+    # Tata group / promoter (group companies) — the user explicitly asked
+    # for this disambiguation.
+    entity_status: str = "active"  # "active" | "merged" | "dissolved" | "divested" | "unknown"
+    status_detail: Optional[str] = None  # "Merged into TCS in 2015" / "Merged into Air India 2024"
+    holding_type: str = "direct_subsidiary"  # "direct_subsidiary" | "joint_venture" | "associate" | "promoter_group" | "cross_holding" | "other"
+    last_verified: Optional[str] = None  # year/date the holding was confirmed (annual report year etc.)
+    source_tag: Optional[str] = None  # "annual_report" | "company_site" | "news" | "tavily"
 
 
 class PortfolioPerformance(BaseModel):

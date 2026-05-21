@@ -171,10 +171,28 @@ def fetch_announcements(
         if cutoff is not None and published_iso is not None:
             if published_iso < cutoff:
                 continue
+        # NSE's `attchmntText` is a boilerplate template — every filing on
+        # the same day starts with "{Company} has informed the Exchange…",
+        # so the first 60 chars collide across items. Building the title
+        # as `"{desc}: {detail-tail}"` makes each filing visually distinct
+        # AND keeps dedupe-by-title-prefix correct downstream.
+        desc = (it.get("desc") or "").strip()
+        body = (it.get("attchmntText") or "").strip()
+        # Trim the boilerplate prefix off `body` so it adds signal, not noise.
+        if body:
+            for tail_marker in (" regarding ", " about ", " informing "):
+                idx = body.lower().find(tail_marker)
+                if idx > 0:
+                    body = body[idx + len(tail_marker):].strip()
+                    break
+        if desc and body:
+            title = f"{desc}: {body}"
+        else:
+            title = desc or body
         out.append({
             "symbol": (it.get("symbol") or clean).strip(),
-            "title": (it.get("attchmntText") or it.get("desc") or "").strip(),
-            "category": (it.get("desc") or "").strip(),
+            "title": title,
+            "category": desc,
             "published": an_dt,
             "published_ts": published_iso,
             "link": (it.get("attchmntFile") or "").strip() or None,
@@ -254,8 +272,13 @@ def fetch_pledge_filings(
         })
         if len(out) >= limit:
             break
-    # Newest first by intimation_date when present.
-    out.sort(key=lambda r: r.get("intimation_date") or "", reverse=True)
+    # Newest first by intimation_date when present. Parse to epoch first —
+    # a plain string sort puts "30-Jul-2021" ahead of "11-Mar-2022" because
+    # the day-prefix dominates lexically, scrambling the chronological order.
+    out.sort(
+        key=lambda r: _parse_nse_datetime(r.get("intimation_date") or "") or 0.0,
+        reverse=True,
+    )
     return out
 
 

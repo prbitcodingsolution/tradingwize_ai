@@ -1,0 +1,1391 @@
+{
+  "symbol": "TCS.NS",
+  "stock_name": "Tata Consultancy Services",
+  "analysis_version": "v3",
+  "generated_at": "2026-05-19T10:08:08.247957",
+  "cached": false,
+  "financials": {
+    "status": {
+      "available": true,
+      "confidence": "high",
+      "notes": "5 fiscal year(s) parsed",
+      "sources": [
+        "https://www.screener.in/company/TCS/consolidated/"
+      ]
+    },
+    "yearly": [
+      {
+        "period": "Mar 2022",
+        "revenue": 191754.0,
+        "ebitda": 53057.0,
+        "pat": 38449.0,
+        "eps": 104.75,
+        "debt": 7818.0,
+        "roe": 43.8,
+        "roce": 54.0,
+        "operating_margin": 28.0
+      },
+      {
+        "period": "Mar 2023",
+        "revenue": 225458.0,
+        "ebitda": 59259.0,
+        "pat": 42303.0,
+        "eps": 115.19,
+        "debt": 7688.0,
+        "roe": 47.12,
+        "roce": 59.0,
+        "operating_margin": 26.0
+      },
+      {
+        "period": "Mar 2024",
+        "revenue": 240893.0,
+        "ebitda": 64296.0,
+        "pat": 46099.0,
+        "eps": 126.88,
+        "debt": 8021.0,
+        "roe": 50.96,
+        "roce": 64.0,
+        "operating_margin": 27.0
+      },
+      {
+        "period": "Mar 2025",
+        "revenue": 255324.0,
+        "ebitda": 67407.0,
+        "pat": 48797.0,
+        "eps": 134.2,
+        "debt": 9392.0,
+        "roe": 52.68,
+        "roce": 65.0,
+        "operating_margin": 26.0
+      },
+      {
+        "period": "Mar 2026",
+        "revenue": 267021.0,
+        "ebitda": 72398.0,
+        "pat": 49454.0,
+        "eps": 136.01,
+        "debt": 11283.0,
+        "roe": 48.97,
+        "roce": 63.0,
+        "operating_margin": 27.0
+      }
+    ],
+    "quarterly": [
+      {
+        "period": "Jun 2024",
+        "revenue": 62613.0,
+        "ebitda": 16662.0,
+        "pat": 12105.0,
+        "eps": 33.28,
+        "debt": null,
+        "roe": null,
+        "roce": null,
+        "operating_margin": 27.0
+      },
+      {
+        "period": "Sep 2024",
+        "revenue": 64259.0,
+        "ebitda": 16731.0,
+        "pat": 11955.0,
+        "eps": 32.92,
+        "debt": null,
+        "roe": null,
+        "roce": null,
+        "operating_margin": 26.0
+      },
+      {
+        "period": "Dec 2024",
+        "revenue": 63973.0,
+        "ebitda": 17034.0,
+        "pat": 12444.0,
+        "eps": 34.22,
+        "debt": null,
+        "roe": null,
+        "roce": null,
+        "operating_margin": 27.0
+      },
+      {
+        "period": "Mar 2025",
+        "revenue": 64479.0,
+        "ebitda": 16980.0,
+        "pat": 12293.0,
+        "eps": 33.79,
+        "debt": null,
+        "roe": null,
+        "roce": null,
+        "operating_margin": 26.0
+      },
+      {
+        "period": "Jun 2025",
+        "revenue": 63437.0,
+        "ebitda": 16875.0,
+        "pat": 12819.0,
+        "eps": 35.27,
+        "debt": null,
+        "roe": null,
+        "roce": null,
+        "operating_margin": 27.0
+      },
+      {
+        "period": "Sep 2025",
+        "revenue": 65799.0,
+        "ebitda": 17978.0,
+        "pat": 12131.0,
+        "eps": 33.37,
+        "debt": null,
+        "roe": null,
+        "roce": null,
+        "operating_margin": 27.0
+      },
+      {
+        "period": "Dec 2025",
+        "revenue": 67087.0,
+        "ebitda": 18269.0,
+        "pat": 10720.0,
+        "eps": 29.45,
+        "debt": null,
+        "roe": null,
+        "roce": null,
+        "operating_margin": 27.0
+      },
+      {
+        "period": "Mar 2026",
+        "revenue": 70698.0,
+        "ebitda": 19276.0,
+        "pat": 13784.0,
+        "eps": 37.92,
+        "debt": null,
+        "roe": null,
+        "roce": null,
+        "operating_margin": 27.0
+      }
+    ],
+    "shareholding": [
+      {
+        "quarter": "Jun 2023",
+        "promoter": 72.3,
+        "fii": 12.46,
+        "dii": 9.8,
+        "public": 5.38,
+        "government": 0.05
+      },
+      {
+        "quarter": "Sep 2023",
+        "promoter": 72.3,
+        "fii": 12.47,
+        "dii": 10.01,
+        "public": 5.17,
+        "government": 0.05
+      },
+      {
+        "quarter": "Dec 2023",
+        "promoter": 72.41,
+        "fii": 12.46,
+        "dii": 10.03,
+        "public": 5.03,
+        "government": 0.05
+      },
+      {
+        "quarter": "Mar 2024",
+        "promoter": 71.77,
+        "fii": 12.7,
+        "dii": 10.61,
+        "public": 4.86,
+        "government": 0.06
+      },
+      {
+        "quarter": "Jun 2024",
+        "promoter": 71.77,
+        "fii": 12.35,
+        "dii": 11.0,
+        "public": 4.82,
+        "government": 0.06
+      },
+      {
+        "quarter": "Sep 2024",
+        "promoter": 71.77,
+        "fii": 12.66,
+        "dii": 10.86,
+        "public": 4.66,
+        "government": 0.06
+      },
+      {
+        "quarter": "Dec 2024",
+        "promoter": 71.77,
+        "fii": 12.68,
+        "dii": 10.86,
+        "public": 4.63,
+        "government": 0.06
+      },
+      {
+        "quarter": "Mar 2025",
+        "promoter": 71.77,
+        "fii": 12.04,
+        "dii": 11.49,
+        "public": 4.63,
+        "government": 0.06
+      },
+      {
+        "quarter": "Jun 2025",
+        "promoter": 71.77,
+        "fii": 11.48,
+        "dii": 11.95,
+        "public": 4.77,
+        "government": 0.06
+      },
+      {
+        "quarter": "Sep 2025",
+        "promoter": 71.77,
+        "fii": 10.33,
+        "dii": 12.64,
+        "public": 5.21,
+        "government": 0.06
+      },
+      {
+        "quarter": "Dec 2025",
+        "promoter": 71.77,
+        "fii": 10.37,
+        "dii": 12.81,
+        "public": 4.98,
+        "government": 0.06
+      },
+      {
+        "quarter": "Mar 2026",
+        "promoter": 71.77,
+        "fii": 9.66,
+        "dii": 13.34,
+        "public": 5.16,
+        "government": 0.06
+      }
+    ],
+    "corporate_actions": [
+      {
+        "period": "recent",
+        "action_type": "dividend",
+        "detail": "Letter Sent To Members 15h - TCS AGM on June 9, 2026; final dividend of INR 31 per share, record date May 25."
+      }
+    ]
+  },
+  "directors": {
+    "status": {
+      "available": true,
+      "confidence": "high",
+      "notes": "6 board member(s); 7 senior leader(s); 2 departed (last 5y); Chairman: Natarajan Chandrasekaran.",
+      "sources": [
+        "https://www.tcs.com/investor-relations/corporate-governance",
+        "https://www.sesgovernance.com/pdf/1653904359_Tata-Consultancy-Services-Ltd_SES_PA-Report_AGM_09-Jun-2022.pdf",
+        "https://www.scribd.com/document/473758144/TCS-CorporateGovernanceAnalysis-docx",
+        "https://www.tcs.com/content/dam/tcs/investor-relations/financial-statements/2023-24/ar/annual-report-2023-2024.pdf",
+        "https://www.chegg.com/homework-help/questions-and-answers/2-go-corporate-governance-section-annual-report-fy2022-23-tata-consultancy-services-tcs-pr-q180180436"
+      ]
+    },
+    "directors": [
+      {
+        "name": "Natarajan Chandrasekaran",
+        "designation": "Non-Independent Non-Executive Chairman",
+        "since_year": null,
+        "din": null,
+        "background": null,
+        "other_directorships": [],
+        "source_links": [
+          "https://simplywall.st/stocks/in/software/nse-tcs/tata-consultancy-services-shares/management"
+        ],
+        "is_board_member": true,
+        "director_type": "chairman",
+        "is_chairman": true,
+        "appointment_date": null,
+        "source_tag": "tavily"
+      },
+      {
+        "name": "K. Krithivasan",
+        "designation": "MD, CEO & Non-Independent Executive Director",
+        "since_year": null,
+        "din": null,
+        "background": null,
+        "other_directorships": [],
+        "source_links": [
+          "https://simplywall.st/stocks/in/software/nse-tcs/tata-consultancy-services-shares/management"
+        ],
+        "is_board_member": true,
+        "director_type": "executive",
+        "is_chairman": false,
+        "appointment_date": null,
+        "source_tag": "tavily"
+      },
+      {
+        "name": "Keki Mistry",
+        "designation": "Independent Non-Executive Director",
+        "since_year": null,
+        "din": null,
+        "background": null,
+        "other_directorships": [],
+        "source_links": [
+          "https://simplywall.st/stocks/in/software/nse-tcs/tata-consultancy-services-shares/management"
+        ],
+        "is_board_member": true,
+        "director_type": "independent",
+        "is_chairman": false,
+        "appointment_date": null,
+        "source_tag": "tavily"
+      },
+      {
+        "name": "Al-Noor Gulamali Abdulla Ramji",
+        "designation": "Non-Executive Independent Director",
+        "since_year": null,
+        "din": null,
+        "background": null,
+        "other_directorships": [
+          "Director on the Board of Tata Motors Limited",
+          "Director on the Board of Tata Motors Passenger Vehicles Limited",
+          "Director on the Board of Jaguar Land Rover Automotive PLC",
+          "Director on the Board of Nation Media Group, Kenya",
+          "Director on the Board of Jaguar Land Rover (China) Investment Co. Limited",
+          "Director on the Board of Sygnum Bank AG",
+          "Director on the Board of Firemind Limited",
+          "Director on the Board of Viva Armenia",
+          "Past directorships include Apigee",
+          "Past directorships include Virtusa Corp.",
+          "Past directorships include Argo Group International Holdings, Inc."
+        ],
+        "source_links": [
+          "https://www.tcs.com/investor-relations/corporate-governance",
+          "https://simplywall.st/stocks/in/software/nse-tcs/tata-consultancy-services-shares/management"
+        ],
+        "is_board_member": true,
+        "director_type": "independent",
+        "is_chairman": false,
+        "appointment_date": null,
+        "source_tag": "tavily"
+      },
+      {
+        "name": "Pradeep Khosla",
+        "designation": "Independent Non-Executive Director",
+        "since_year": null,
+        "din": null,
+        "background": null,
+        "other_directorships": [],
+        "source_links": [
+          "https://simplywall.st/stocks/in/software/nse-tcs/tata-consultancy-services-shares/management"
+        ],
+        "is_board_member": true,
+        "director_type": "independent",
+        "is_chairman": false,
+        "appointment_date": null,
+        "source_tag": "tavily"
+      },
+      {
+        "name": "Hanne Birgitte Sorensen",
+        "designation": "Independent Non-Executive Director",
+        "since_year": null,
+        "din": null,
+        "background": null,
+        "other_directorships": [],
+        "source_links": [
+          "https://simplywall.st/stocks/in/software/nse-tcs/tata-consultancy-services-shares/management"
+        ],
+        "is_board_member": true,
+        "director_type": "independent",
+        "is_chairman": false,
+        "appointment_date": null,
+        "source_tag": "tavily"
+      },
+      {
+        "name": "Samir Seksaria",
+        "designation": "Chief Financial Officer",
+        "since_year": null,
+        "din": null,
+        "background": null,
+        "other_directorships": [],
+        "source_links": [
+          "https://simplywall.st/stocks/in/software/nse-tcs/tata-consultancy-services-shares/management"
+        ],
+        "is_board_member": false,
+        "director_type": "c_suite",
+        "is_chairman": false,
+        "appointment_date": null,
+        "source_tag": "tavily"
+      },
+      {
+        "name": "Harrick Vin",
+        "designation": "Chief Technology Officer",
+        "since_year": null,
+        "din": null,
+        "background": null,
+        "other_directorships": [],
+        "source_links": [
+          "https://simplywall.st/stocks/in/software/nse-tcs/tata-consultancy-services-shares/management"
+        ],
+        "is_board_member": false,
+        "director_type": "c_suite",
+        "is_chairman": false,
+        "appointment_date": null,
+        "source_tag": "tavily"
+      },
+      {
+        "name": "Janardhan Santhanam",
+        "designation": "Chief Information Officer",
+        "since_year": null,
+        "din": null,
+        "background": null,
+        "other_directorships": [],
+        "source_links": [
+          "https://simplywall.st/stocks/in/software/nse-tcs/tata-consultancy-services-shares/management"
+        ],
+        "is_board_member": false,
+        "director_type": "c_suite",
+        "is_chairman": false,
+        "appointment_date": null,
+        "source_tag": "tavily"
+      },
+      {
+        "name": "Madhav Anchan",
+        "designation": "General Counsel Legal",
+        "since_year": null,
+        "din": null,
+        "background": null,
+        "other_directorships": [],
+        "source_links": [
+          "https://simplywall.st/stocks/in/software/nse-tcs/tata-consultancy-services-shares/management"
+        ],
+        "is_board_member": false,
+        "director_type": "c_suite",
+        "is_chairman": false,
+        "appointment_date": null,
+        "source_tag": "tavily"
+      },
+      {
+        "name": "Yashaswin Sheth",
+        "designation": "Company Secretary & Compliance Officer",
+        "since_year": null,
+        "din": null,
+        "background": null,
+        "other_directorships": [],
+        "source_links": [
+          "https://simplywall.st/stocks/in/software/nse-tcs/tata-consultancy-services-shares/management"
+        ],
+        "is_board_member": false,
+        "director_type": "c_suite",
+        "is_chairman": false,
+        "appointment_date": null,
+        "source_tag": "tavily"
+      },
+      {
+        "name": "Kinshuk Gupta",
+        "designation": "Chief Communications Officer",
+        "since_year": null,
+        "din": null,
+        "background": null,
+        "other_directorships": [],
+        "source_links": [
+          "https://simplywall.st/stocks/in/software/nse-tcs/tata-consultancy-services-shares/management"
+        ],
+        "is_board_member": false,
+        "director_type": "c_suite",
+        "is_chairman": false,
+        "appointment_date": null,
+        "source_tag": "tavily"
+      },
+      {
+        "name": "Aarthi Subramanian",
+        "designation": "President",
+        "since_year": null,
+        "din": null,
+        "background": null,
+        "other_directorships": [],
+        "source_links": [
+          "https://simplywall.st/stocks/in/software/nse-tcs/tata-consultancy-services-shares/management"
+        ],
+        "is_board_member": false,
+        "director_type": "c_suite",
+        "is_chairman": false,
+        "appointment_date": null,
+        "source_tag": "tavily"
+      }
+    ],
+    "board_members": [
+      {
+        "name": "Natarajan Chandrasekaran",
+        "designation": "Non-Independent Non-Executive Chairman",
+        "since_year": null,
+        "din": null,
+        "background": null,
+        "other_directorships": [],
+        "source_links": [
+          "https://simplywall.st/stocks/in/software/nse-tcs/tata-consultancy-services-shares/management"
+        ],
+        "is_board_member": true,
+        "director_type": "chairman",
+        "is_chairman": true,
+        "appointment_date": null,
+        "source_tag": "tavily"
+      },
+      {
+        "name": "K. Krithivasan",
+        "designation": "MD, CEO & Non-Independent Executive Director",
+        "since_year": null,
+        "din": null,
+        "background": null,
+        "other_directorships": [],
+        "source_links": [
+          "https://simplywall.st/stocks/in/software/nse-tcs/tata-consultancy-services-shares/management"
+        ],
+        "is_board_member": true,
+        "director_type": "executive",
+        "is_chairman": false,
+        "appointment_date": null,
+        "source_tag": "tavily"
+      },
+      {
+        "name": "Keki Mistry",
+        "designation": "Independent Non-Executive Director",
+        "since_year": null,
+        "din": null,
+        "background": null,
+        "other_directorships": [],
+        "source_links": [
+          "https://simplywall.st/stocks/in/software/nse-tcs/tata-consultancy-services-shares/management"
+        ],
+        "is_board_member": true,
+        "director_type": "independent",
+        "is_chairman": false,
+        "appointment_date": null,
+        "source_tag": "tavily"
+      },
+      {
+        "name": "Al-Noor Gulamali Abdulla Ramji",
+        "designation": "Non-Executive Independent Director",
+        "since_year": null,
+        "din": null,
+        "background": null,
+        "other_directorships": [
+          "Director on the Board of Tata Motors Limited",
+          "Director on the Board of Tata Motors Passenger Vehicles Limited",
+          "Director on the Board of Jaguar Land Rover Automotive PLC",
+          "Director on the Board of Nation Media Group, Kenya",
+          "Director on the Board of Jaguar Land Rover (China) Investment Co. Limited",
+          "Director on the Board of Sygnum Bank AG",
+          "Director on the Board of Firemind Limited",
+          "Director on the Board of Viva Armenia",
+          "Past directorships include Apigee",
+          "Past directorships include Virtusa Corp.",
+          "Past directorships include Argo Group International Holdings, Inc."
+        ],
+        "source_links": [
+          "https://www.tcs.com/investor-relations/corporate-governance",
+          "https://simplywall.st/stocks/in/software/nse-tcs/tata-consultancy-services-shares/management"
+        ],
+        "is_board_member": true,
+        "director_type": "independent",
+        "is_chairman": false,
+        "appointment_date": null,
+        "source_tag": "tavily"
+      },
+      {
+        "name": "Pradeep Khosla",
+        "designation": "Independent Non-Executive Director",
+        "since_year": null,
+        "din": null,
+        "background": null,
+        "other_directorships": [],
+        "source_links": [
+          "https://simplywall.st/stocks/in/software/nse-tcs/tata-consultancy-services-shares/management"
+        ],
+        "is_board_member": true,
+        "director_type": "independent",
+        "is_chairman": false,
+        "appointment_date": null,
+        "source_tag": "tavily"
+      },
+      {
+        "name": "Hanne Birgitte Sorensen",
+        "designation": "Independent Non-Executive Director",
+        "since_year": null,
+        "din": null,
+        "background": null,
+        "other_directorships": [],
+        "source_links": [
+          "https://simplywall.st/stocks/in/software/nse-tcs/tata-consultancy-services-shares/management"
+        ],
+        "is_board_member": true,
+        "director_type": "independent",
+        "is_chairman": false,
+        "appointment_date": null,
+        "source_tag": "tavily"
+      }
+    ],
+    "senior_leadership": [
+      {
+        "name": "Samir Seksaria",
+        "designation": "Chief Financial Officer",
+        "since_year": null,
+        "din": null,
+        "background": null,
+        "other_directorships": [],
+        "source_links": [
+          "https://simplywall.st/stocks/in/software/nse-tcs/tata-consultancy-services-shares/management"
+        ],
+        "is_board_member": false,
+        "director_type": "c_suite",
+        "is_chairman": false,
+        "appointment_date": null,
+        "source_tag": "tavily"
+      },
+      {
+        "name": "Harrick Vin",
+        "designation": "Chief Technology Officer",
+        "since_year": null,
+        "din": null,
+        "background": null,
+        "other_directorships": [],
+        "source_links": [
+          "https://simplywall.st/stocks/in/software/nse-tcs/tata-consultancy-services-shares/management"
+        ],
+        "is_board_member": false,
+        "director_type": "c_suite",
+        "is_chairman": false,
+        "appointment_date": null,
+        "source_tag": "tavily"
+      },
+      {
+        "name": "Janardhan Santhanam",
+        "designation": "Chief Information Officer",
+        "since_year": null,
+        "din": null,
+        "background": null,
+        "other_directorships": [],
+        "source_links": [
+          "https://simplywall.st/stocks/in/software/nse-tcs/tata-consultancy-services-shares/management"
+        ],
+        "is_board_member": false,
+        "director_type": "c_suite",
+        "is_chairman": false,
+        "appointment_date": null,
+        "source_tag": "tavily"
+      },
+      {
+        "name": "Madhav Anchan",
+        "designation": "General Counsel Legal",
+        "since_year": null,
+        "din": null,
+        "background": null,
+        "other_directorships": [],
+        "source_links": [
+          "https://simplywall.st/stocks/in/software/nse-tcs/tata-consultancy-services-shares/management"
+        ],
+        "is_board_member": false,
+        "director_type": "c_suite",
+        "is_chairman": false,
+        "appointment_date": null,
+        "source_tag": "tavily"
+      },
+      {
+        "name": "Yashaswin Sheth",
+        "designation": "Company Secretary & Compliance Officer",
+        "since_year": null,
+        "din": null,
+        "background": null,
+        "other_directorships": [],
+        "source_links": [
+          "https://simplywall.st/stocks/in/software/nse-tcs/tata-consultancy-services-shares/management"
+        ],
+        "is_board_member": false,
+        "director_type": "c_suite",
+        "is_chairman": false,
+        "appointment_date": null,
+        "source_tag": "tavily"
+      },
+      {
+        "name": "Kinshuk Gupta",
+        "designation": "Chief Communications Officer",
+        "since_year": null,
+        "din": null,
+        "background": null,
+        "other_directorships": [],
+        "source_links": [
+          "https://simplywall.st/stocks/in/software/nse-tcs/tata-consultancy-services-shares/management"
+        ],
+        "is_board_member": false,
+        "director_type": "c_suite",
+        "is_chairman": false,
+        "appointment_date": null,
+        "source_tag": "tavily"
+      },
+      {
+        "name": "Aarthi Subramanian",
+        "designation": "President",
+        "since_year": null,
+        "din": null,
+        "background": null,
+        "other_directorships": [],
+        "source_links": [
+          "https://simplywall.st/stocks/in/software/nse-tcs/tata-consultancy-services-shares/management"
+        ],
+        "is_board_member": false,
+        "director_type": "c_suite",
+        "is_chairman": false,
+        "appointment_date": null,
+        "source_tag": "tavily"
+      }
+    ],
+    "departed_directors": [
+      {
+        "name": "N Ganapathy Subramaniam",
+        "designation": "COO & Executive Director",
+        "departure_year": "2024",
+        "departure_reason": "retired",
+        "source_links": [
+          "https://www.cnbctv18.com/business/companies/tata-consultancy-services-coo-n-ganapathy-subramaniam-to-retire-with-effect-from-may-20-19414314.htm"
+        ],
+        "is_board_member": false,
+        "source_tag": null
+      },
+      {
+        "name": "Rajesh Gopinathan",
+        "designation": "CEO",
+        "departure_year": "2023",
+        "departure_reason": "resigned",
+        "source_links": [
+          "https://timesofindia.indiatimes.com/business/india-business/tata-consultancy-declines-after-ceo-rajesh-gopinathan-resigns-in-surprise-move/articleshow/98726531.cms",
+          "https://boardstewardship.com/tcs-ceo-gopinathan-steps-down-krithivasan-to-take-over-on-june-1/"
+        ],
+        "is_board_member": false,
+        "source_tag": null
+      }
+    ]
+  },
+  "political": {
+    "status": {
+      "available": true,
+      "confidence": "medium",
+      "notes": "2 mention(s) flagged across 3 search angles.",
+      "sources": [
+        "https://timesofindia.indiatimes.com/business/india-business/n-chandrasekaran-ceo-and-md-of-tata-consultancy-services-is-new-chairman-of-tata-sons/articleshow/56501228.cms",
+        "https://www.tata.com/newsroom/tcs-appoints-rajesh-gopinathan-ceo-ngs-coo",
+        "https://www.instagram.com/p/DIRQALVhAMp/",
+        "https://en.wikipedia.org/wiki/Tata_Consultancy_Services",
+        "https://www.tcs.com/investor-relations/corporate-governance"
+      ]
+    },
+    "connections": [
+      {
+        "subject": "Tata Consultancy Services Ltd",
+        "finding": "In 2019, TCS disclosed that it gave Rs 220 crore to an electoral trust",
+        "category": "donation",
+        "confidence": "high",
+        "source_links": [
+          "https://timesofindia.indiatimes.com/business/india-business/it-firms-donate-modest-sums-through-electoral-bonds/articleshow/108662432.cms"
+        ],
+        "donor_entity": null,
+        "entity_scope": "promoter_group",
+        "amount": "Rs 220 crore",
+        "period": "2019",
+        "source_tag": "tavily"
+      },
+      {
+        "subject": "Tata Consultancy Services Ltd",
+        "finding": "TCS donated Rs 217.6 crore to an electoral trust in FY 2024-25",
+        "category": "donation",
+        "confidence": "high",
+        "source_links": [
+          "https://frontline.thehindu.com/the-nation/india-electoral-trusts-political-funding/article70639541.ece"
+        ],
+        "donor_entity": null,
+        "entity_scope": "promoter_group",
+        "amount": "Rs 217.6 crore",
+        "period": "FY 2024-25",
+        "source_tag": "tavily"
+      }
+    ]
+  },
+  "news": {
+    "status": {
+      "available": true,
+      "confidence": "high",
+      "notes": "25 headline(s) \u2014 pos 3, neg 2, neu 20. +15 NSE filing(s).",
+      "sources": [
+        "https://economictimes.indiatimes.com/tata-consultancy-services-ltd/stocksupdate/companyid-8345.cms",
+        "https://economictimes.indiatimes.com/markets/stocks/news/morgan-stanley-reiterates-overweight-rating-on-tcs-sees-10-upside-potential/articleshow/130432991.cms",
+        "https://www.moneycontrol.com/india/stockpricequote/computers-software/tataconsultancyservices/TCS",
+        "https://economictimes.indiatimes.com/markets/stocks/news/tcs-shares-crash-44-from-peak-to-hit-over-5-year-low-more-pain-left-for-it-bellwether/articleshow/128293193.cms",
+        "https://economictimes.indiatimes.com/tata-consultancy-services-ltd/stocks/companyid-8345.cms"
+      ]
+    },
+    "items": [
+      {
+        "title": "Tata Consultancy Services  News - Tata Consultancy Services  Announcement, Latest News on Tata Consultancy Services  - The Economic Times",
+        "publisher": "economictimes.indiatimes.com",
+        "link": "https://economictimes.indiatimes.com/tata-consultancy-services-ltd/stocksupdate/companyid-8345.cms",
+        "summary": "AI Shock: IT valuations fall near levels seen during subprime crisis\n\n### AI Shock: IT valuations fall near levels seen during subprime crisis\n\nIndian IT exporters' valuations have plummeted to near 2008-09 subprime crisis levels, trading at 15-18 P/E multiples. This sharp decline, driven by AI adva",
+        "published": null,
+        "sentiment": "neutral",
+        "category": "macro"
+      },
+      {
+        "title": "Morgan Stanley reiterates \u2018Overweight\u2019 rating on TCS, sees 10% upside potential - The Economic Times",
+        "publisher": "economictimes.indiatimes.com",
+        "link": "https://economictimes.indiatimes.com/markets/stocks/news/morgan-stanley-reiterates-overweight-rating-on-tcs-sees-10-upside-potential/articleshow/130432991.cms",
+        "summary": "| SBI Share Price | 963.2 | 25.1% |\n| 03:59 PM | 15 May 2026 | -16.7(-1.71%) | Upside |\n| Tata Power Share Price | 407.0 | 5.8% |\n| 04:07 PM | 15 May 2026 | -0.86(-0.21%) | Upside |\n| Tata Steel Share Price | 216.84 | -1.8% |\n| 04:07 PM | 15 May 2026 | -4.29(-1.95%) | Upside |\n| Adani Power Share Pr",
+        "published": null,
+        "sentiment": "positive",
+        "category": "other"
+      },
+      {
+        "title": "TCS Share Price, TCS Stock Price, Tata Consultancy Services Ltd. Stock Price, Share Price, Live BSE/NSE, Tata Consultancy Services Ltd. Bids Offers. Buy/Sell Tata Consultancy Services Ltd. news & tips, & F&O Quotes, NSE/BSE Forecast News and Live Quotes - Moneycontrol.com",
+        "publisher": "moneycontrol.com",
+        "link": "https://www.moneycontrol.com/india/stockpricequote/computers-software/tataconsultancyservices/TCS",
+        "summary": "xpert\n\nAs on 19 May, 2026 | 03:09\n\n### \\ BSE Market Depth (19 May 2026)\n\n| BUY | | SELL | |\n ---  --- |\n| QTY | PRICE | PRICE | QTY |\n| 57 | 2334.25 | 2335.45 | 124 |\n| 29 | 2334.20 | 2335.50 | 37 |\n| 51 | 2334.10 | 2335.55 | 9 |\n| 1 | 2334.00 | 2335.60 | 15 |\n| 30 | 2333.95 | 2335.65 | 25 |\n| 23349",
+        "published": null,
+        "sentiment": "neutral",
+        "category": "other"
+      },
+      {
+        "title": "TCS shares crash 44% from peak to hit over 5-year low. More pain left for IT bellwether? - The Economic Times",
+        "publisher": "economictimes.indiatimes.com",
+        "link": "https://economictimes.indiatimes.com/markets/stocks/news/tcs-shares-crash-44-from-peak-to-hit-over-5-year-low-more-pain-left-for-it-bellwether/articleshow/128293193.cms",
+        "summary": "|  |  |  |\n --- \n| IRFC Share Price | 103.2 | -41.8% |\n| 09:07 AM | 12 May 2026 | 0.13(0.12%) | Upside |\n| Suzlon Energy Share Price | 53.32 | 21.3% |\n| 09:07 AM | 12 May 2026 | 0.03(0.04%) | Upside |\n| IREDA Share Price | 130.92 | 37.7% |\n| 09:07 AM | 12 May 2026 | 0.24(0.19%) | Upside |\n| Tata Mot",
+        "published": null,
+        "sentiment": "negative",
+        "category": "other"
+      },
+      {
+        "title": "TCS Share Price Today, TCS Stock Price Live NSE/BSE Updates | The Economic Times",
+        "publisher": "economictimes.indiatimes.com",
+        "link": "https://economictimes.indiatimes.com/tata-consultancy-services-ltd/stocks/companyid-8345.cms",
+        "summary": "| Quarterly|Annual | MAR 2026 | DEC 2025 | SEPT 2025 | JUN 2025 | MAR 2025 |\n ---  ---  --- |\n| Total Income | 71,455.00 | 68,205.00 | 66,666.00 | 65,097.00 | 65,507.00 |\n| Total Income Growth (%) | 4.77 | 2.31 | 2.41 | -0.63 | 0.45 |\n| Total Expenses | 52,828.00 | 53,589.00 | 50,369.00 | 47,923.00 ",
+        "published": null,
+        "sentiment": "neutral",
+        "category": "earnings"
+      },
+      {
+        "title": "[PDF] TCS/SE/38/2020-21 June 8, 2020 National Stock Exchange of India ...",
+        "publisher": "bsmedia.business-standard.com",
+        "link": "https://bsmedia.business-standard.com/_media/bs/data/announcements/bse/08062020/25909a9e-6119-47d7-9b31-a06a53bab84f.pdf",
+        "summary": "On behalf of the Board of Directors of Tata Consultancy Services, I want to thank you for your continued trust, confidence, and support.\nWarm regards, N Chandrasekaran Chairman Dear Stakeholder, It is a measure of how quickly and profoundly our world has changed, that when we look back at the year g",
+        "published": null,
+        "sentiment": "neutral",
+        "category": "governance"
+      },
+      {
+        "title": "Tata Consultancy Services Q1 Results 2026 - Find Tata Consultancy Services Q1 Earnings Result | TCS Q1 results",
+        "publisher": "livemint.com",
+        "link": "https://www.livemint.com/market/market-stats/tata-consultancy-services-q1-results-s0003051",
+        "summary": "| Fiscal Period | Jun 25 | Mar 26 | QoQ Comp | Jun 24 | YoY Comp |\n ---  ---  --- |\n| Total Operating Expense | 47,909.00 | 52,742.00 | -1.97% | 47,164.00 | 1.58% |\n| Depreciation/ Amortization | 1,361.00 | 1,406.00 | -1.31% | 1,220.00 | 11.56% |\n| Operating Income | 15,528.00 | 17,956.00 | -0.49% |",
+        "published": null,
+        "sentiment": "neutral",
+        "category": "earnings"
+      },
+      {
+        "title": "TCS Q3 Results FY26 Live Updates: Cons PAT falls 14% YoY. Board declares interim dividend of Rs 11/share; special dividend of Rs 46/share - The Economic Times",
+        "publisher": "economictimes.indiatimes.com",
+        "link": "https://economictimes.indiatimes.com/markets/stocks/live-blog/tcs-q3-results-tata-consultancy-services-q3-fy26-revenue-earning-profit-loss-dividend-report-date-time/liveblog/126479781.cms",
+        "summary": "02:08:19 PM IST, 12 Jan 2026\n\n### TCS Q3 Earnings: TCS revenue estimate\n\nBased on early estimates, revenue is projected to be between Rs 67,000 crore and Rs 67,500 crore.\n\n02:51:09 PM IST, 12 Jan 2026\n\n### TCS Q3 Earnings: TCS Q2 results\n\n In the previous quarter (Q2FY26), TCS reported a 1.4% year-o",
+        "published": null,
+        "sentiment": "negative",
+        "category": "earnings"
+      },
+      {
+        "title": "TCS Q4 results Highlights: Net profit beats estimates, revenue up 3.5%; CEO says quarter of strong deals and execution | Moneycontrol News",
+        "publisher": "moneycontrol.com",
+        "link": "https://www.moneycontrol.com/news/business/earnings/tcs-q4-results-live-updates-net-profit-revenue-attrition-numbers-today-liveblog-12626471.html",
+        "summary": "TCS Q4 results LIVE: IT firms declares final dividend\n\nTCS said that the board has recommended a final dividend of Rs 28 per share, which shall be paid/dispatched on the fourth day from the conclusion of the 29th Annual General Meeting, subject to approval of the shareholders of the company.\n\n-330\n\n",
+        "published": null,
+        "sentiment": "positive",
+        "category": "earnings"
+      },
+      {
+        "title": "TCS Q4 Results Highlights: Attrition Rate Rises TO 13.7%; TCS, Anthropic To Announce Partnership Soon",
+        "publisher": "ndtvprofit.com",
+        "link": "https://www.ndtvprofit.com/markets/tcs-q4-results-live-updates-tata-consultancy-services-fy26-growth-profit-margin-share-price-latest-news-11332514",
+        "summary": "## TCS Q4 Earnings (QoQ)\n\nRevenue up 5.4% to Rs 70,698.00 crore versus Rs 67,087.00 crore.  \n Net Profit up 29% to Rs 13,718.00 crore versus Rs 10,657.00 crore.  \n Ebita up 6% to Rs 17,870.00 crore versus Rs 16,889.00 crore  \n Margin at 25.3% versus 25.2%.\n\nRead more: TCS Q4 Results: Profit Jumps Ne",
+        "published": null,
+        "sentiment": "positive",
+        "category": "earnings"
+      },
+      {
+        "title": "General Updates: letter sent to Members providing web link of Integrated Annual Report 2025-26.",
+        "publisher": "NSE",
+        "link": "https://nsearchives.nseindia.com/corporate/TCS_CORPCS_18052026200929_SE_Letter_signed.pdf",
+        "summary": "General Updates",
+        "published": "18-May-2026 20:09:49",
+        "sentiment": "neutral",
+        "category": "regulatory"
+      },
+      {
+        "title": "Copy of Newspaper Publication: Copy of Newspaper Publication for e-voting information for 31st Annual General Meeting of the Company",
+        "publisher": "NSE",
+        "link": "https://nsearchives.nseindia.com/corporate/TCS_CORPCS_16052026133225_SE_Int_16052026.pdf",
+        "summary": "Copy of Newspaper Publication",
+        "published": "16-May-2026 13:33:08",
+        "sentiment": "neutral",
+        "category": "regulatory"
+      },
+      {
+        "title": "Updates: 'Business Responsibility and Sustainability Report for the financial year 2025-26'.",
+        "publisher": "NSE",
+        "link": "https://nsearchives.nseindia.com/corporate/TCS_CORPCS_15052026234943_BRSR_signed.pdf",
+        "summary": "Updates",
+        "published": "15-May-2026 23:50:10",
+        "sentiment": "neutral",
+        "category": "regulatory"
+      },
+      {
+        "title": "Shareholders meeting: Notice of Annual General Meeting to be held on Jun 9, 2026",
+        "publisher": "NSE",
+        "link": "https://nsearchives.nseindia.com/corporate/TCS_CORPCS_15052026234517_SE_Letter_-_Annual_Report_signed.pdf",
+        "summary": "Shareholders meeting",
+        "published": "15-May-2026 23:45:55",
+        "sentiment": "neutral",
+        "category": "regulatory"
+      },
+      {
+        "title": "Copy of Newspaper Publication: the opening of another special window for lodgement of transfer requests of physical shares",
+        "publisher": "NSE",
+        "link": "https://nsearchives.nseindia.com/corporate/TCS_CORPCS_14052026202258_SE_Intimation_signed.pdf",
+        "summary": "Copy of Newspaper Publication",
+        "published": "14-May-2026 20:23:27",
+        "sentiment": "neutral",
+        "category": "regulatory"
+      },
+      {
+        "title": "Updates: 'Press Release - TCS and Rezolve Ai forge first-of-its-kind partnership to scale Agentic Commerce globally'.",
+        "publisher": "NSE",
+        "link": "https://nsearchives.nseindia.com/corporate/TCS_CORPCS_12052026112052_PR_12May26_signed.pdf",
+        "summary": "Updates",
+        "published": "12-May-2026 11:30:07",
+        "sentiment": "neutral",
+        "category": "regulatory"
+      },
+      {
+        "title": "Copy of Newspaper Publication: Copy of Newspaper Publication",
+        "publisher": "NSE",
+        "link": "https://nsearchives.nseindia.com/corporate/TCS_CORPCS_08052026174624_SEInt08042026.pdf",
+        "summary": "Copy of Newspaper Publication",
+        "published": "08-May-2026 17:46:47",
+        "sentiment": "neutral",
+        "category": "regulatory"
+      },
+      {
+        "title": "Copy of Newspaper Publication: Copy of Newspaper Publication",
+        "publisher": "NSE",
+        "link": "https://nsearchives.nseindia.com/corporate/TCS_CORPCS_07052026160856_SEInt07052026_signed1.pdf",
+        "summary": "Copy of Newspaper Publication",
+        "published": "07-May-2026 16:09:38",
+        "sentiment": "neutral",
+        "category": "regulatory"
+      },
+      {
+        "title": "General Updates: Date of Payment for Final Dividend on Equity Shares for the Financial Year 2025-26",
+        "publisher": "NSE",
+        "link": "https://nsearchives.nseindia.com/corporate/TCS_CORPCS_05052026173649_SEInt05052026.pdf",
+        "summary": "General Updates",
+        "published": "05-May-2026 17:37:20",
+        "sentiment": "neutral",
+        "category": "regulatory"
+      },
+      {
+        "title": "Record Date: Tata Consultancy Services Limited has informed the Exchange that Record date for the purpose of Dividend  is 25-May-2026.",
+        "publisher": "NSE",
+        "link": "https://nsearchives.nseindia.com/corporate/TCS_CORPCS_05052026173339_SEInt05052026.pdf",
+        "summary": "Record Date",
+        "published": "05-May-2026 17:34:34",
+        "sentiment": "neutral",
+        "category": "regulatory"
+      },
+      {
+        "title": "Updates: 'Intimation of date of Annual General Meeting of the Company'.",
+        "publisher": "NSE",
+        "link": "https://nsearchives.nseindia.com/corporate/TCS_CORPCS_05052026173141_SEInt05052026.pdf",
+        "summary": "Updates",
+        "published": "05-May-2026 17:32:18",
+        "sentiment": "neutral",
+        "category": "regulatory"
+      },
+      {
+        "title": "Updates: 'Press Release - TCS and Australian Securities Exchange (ASX) go-live with CHESS Release 1 for cash clearing & settlement'.",
+        "publisher": "NSE",
+        "link": "https://nsearchives.nseindia.com/corporate/TCS_CORPCS_28042026112300_PR_28Apr26_signed.pdf",
+        "summary": "Updates",
+        "published": "28-Apr-2026 11:30:06",
+        "sentiment": "neutral",
+        "category": "regulatory"
+      },
+      {
+        "title": "Updates: 'Press Release - TCS and Siemens Energy AG Forge Strategic AI Partnership to Drive Intelligent Operations'.",
+        "publisher": "NSE",
+        "link": "https://nsearchives.nseindia.com/corporate/TCS_CORPCS_27042026112601_PR_27Apr26_signed.pdf",
+        "summary": "Updates",
+        "published": "27-Apr-2026 11:30:11",
+        "sentiment": "neutral",
+        "category": "regulatory"
+      },
+      {
+        "title": "Updates: 'Statement by Chief Executive Officer and Managing Director'.",
+        "publisher": "NSE",
+        "link": "https://nsearchives.nseindia.com/corporate/TCS_CORPCS_17042026201259_SEint17042026.pdf",
+        "summary": "Updates",
+        "published": "17-Apr-2026 20:13:18",
+        "sentiment": "neutral",
+        "category": "regulatory"
+      },
+      {
+        "title": "Updates: 'TCS and University of Cincinnati Announce 'My First AI Job' Program to Prepare Students for Entry-Level AI Careers'.",
+        "publisher": "NSE",
+        "link": "https://nsearchives.nseindia.com/corporate/TCS_CORPCS_15042026122250_PR_15Apr26_signed.pdf",
+        "summary": "Updates",
+        "published": "15-Apr-2026 12:30:20",
+        "sentiment": "neutral",
+        "category": "regulatory"
+      }
+    ],
+    "positive": 3,
+    "negative": 2,
+    "neutral": 20
+  },
+  "legal": {
+    "status": {
+      "available": true,
+      "confidence": "medium",
+      "notes": "2 matter(s) flagged across 6 search angles.",
+      "sources": [
+        "https://economictimes.indiatimes.com/i/insider-trading/profileshow/19357326.cms",
+        "https://www.sebi.gov.in/sebi_data/attachdocs/1356693536677.pdf",
+        "https://economictimes.indiatimes.com/markets/sebi",
+        "https://timesofindia.indiatimes.com/business/india-business/sebi-warns-tcs-over-940m-fine/articleshow/76099203.cms",
+        "https://timesofindia.indiatimes.com/technology/tech-news/tcs-fined-rs-16000-crore-by-the-us-court-on-complaint-of-this-us-based-company-heres-the-companys-bse-filing/articleshow/111036958.cms"
+      ]
+    },
+    "cases": [
+      {
+        "subject": "Tata Consultancy Services (TCS)",
+        "case_type": "court",
+        "summary": "SEBI issued a warning letter to TCS for not disclosing the $940\u2011million penalty from the Epic Systems intellectual property infringement case in its April 16, 2016 stock\u2011exchange filing, citing breach of listing rules. [Known-correction applied: jurisdiction / final amount / case status verified from court records.]",
+        "published": null,
+        "confidence": "high",
+        "source_links": [
+          "https://timesofindia.indiatimes.com/business/india-business/sebi-warns-tcs-over-940m-fine/articleshow/76099203.cms"
+        ],
+        "case_status": "final",
+        "jurisdiction": "U.S. District Court, Western District of Wisconsin (original verdict 2016); U.S. Court of Appeals, 7th Circuit (Chicago, appellate reduction); U.S. Supreme Court (final appeal rejected Nov 2023)",
+        "original_award": "$940 million (2016 jury verdict)",
+        "final_amount": "$140 million (final, after Supreme Court rejection of appeal in November 2023; punitive damages capped per Wisconsin statute)",
+        "last_updated": "November 2023 \u2014 U.S. Supreme Court rejected TCS's final appeal",
+        "entity_scope": "listed_entity",
+        "source_tag": "court_record"
+      },
+      {
+        "subject": "Tata Consultancy Services (TCS)",
+        "case_type": "court",
+        "summary": "A U.S. court ordered TCS to pay $194.2\u202fmillion for trade\u2011secret misappropriation, as reported by Legal Era.",
+        "published": null,
+        "confidence": "high",
+        "source_links": [
+          "https://www.legaleraonline.com/global/tcs-faces-1942-million-fine-in-us-court-for-trade-secret-misappropriation-912644"
+        ],
+        "case_status": "unknown",
+        "jurisdiction": "U.S. Court (unspecified)",
+        "original_award": "$194.2 million",
+        "final_amount": "$194.2 million",
+        "last_updated": null,
+        "entity_scope": "listed_entity",
+        "source_tag": "tavily"
+      }
+    ]
+  },
+  "investments": {
+    "status": {
+      "available": true,
+      "confidence": "medium",
+      "notes": "6 cross-holding(s) extracted across 4 search angles, 0 performance lookup(s) succeeded.",
+      "sources": [
+        "https://m.economictimes.com/tech/software/tcs-to-merge-subsidiary-with-beijing-ms-jv/articleshow/343275.cms",
+        "https://www.tcs.com/investor-relations/subsidiaries",
+        "https://en.wikipedia.org/wiki/Tata_Consultancy_Services",
+        "https://www.tcs.com/content/dam/tcs/investor-relations/financial-statements/2024-25/fs/tcs-subsidiary-financials-2024-25.pdf",
+        "https://www.tcs.com/who-we-are/newsroom/press-release/tcs-strate-announce-joint-venture-asp-services-south-africa"
+      ]
+    },
+    "investments": [
+      {
+        "investor_name": "Tata Consultancy Services (subsidiary)",
+        "company_name": "Tata Consultancy Services China",
+        "stake_percent": null,
+        "listed": false,
+        "ticker": null,
+        "investment_value": null,
+        "source_links": [
+          "https://m.economictimes.com/tech/software/tcs-to-merge-subsidiary-with-beijing-ms-jv/articleshow/343275.cms"
+        ],
+        "entity_status": "active",
+        "status_detail": null,
+        "holding_type": "direct_subsidiary",
+        "last_verified": null,
+        "source_tag": "tavily"
+      },
+      {
+        "investor_name": "Tata Consultancy Services (subsidiary)",
+        "company_name": "Coastal Cloud Holdings, LLC",
+        "stake_percent": 100.0,
+        "listed": false,
+        "ticker": null,
+        "investment_value": "$700M",
+        "source_links": [
+          "https://scanx.trade/stock-market-news/orders-deals/tcs-completes-acquisition-of-coastal-cloud-holdings-llc-on-january-14-2026/29952785",
+          "https://www.tcs.com/who-we-are/newsroom/press-release/tcs-acquires-coastal-cloud-a-leading-us-salesforce-consulting-firm"
+        ],
+        "entity_status": "active",
+        "status_detail": null,
+        "holding_type": "direct_subsidiary",
+        "last_verified": "2026",
+        "source_tag": "tavily"
+      },
+      {
+        "investor_name": "Tata Consultancy Services (subsidiary)",
+        "company_name": "Coastal Cloud",
+        "stake_percent": 100.0,
+        "listed": false,
+        "ticker": null,
+        "investment_value": "$700M",
+        "source_links": [
+          "https://scanx.trade/stock-market-news/orders-deals/tcs-completes-acquisition-of-coastal-cloud-holdings-llc-on-january-14-2026/29952785",
+          "https://www.tcs.com/who-we-are/newsroom/press-release/tcs-acquires-coastal-cloud-a-leading-us-salesforce-consulting-firm"
+        ],
+        "entity_status": "active",
+        "status_detail": null,
+        "holding_type": "direct_subsidiary",
+        "last_verified": "2026",
+        "source_tag": "tavily"
+      },
+      {
+        "investor_name": "Tata Consultancy Services (subsidiary)",
+        "company_name": "Coastal Cloud, LLC",
+        "stake_percent": null,
+        "listed": false,
+        "ticker": null,
+        "investment_value": null,
+        "source_links": [
+          "https://www.tcs.com/investor-relations/subsidiaries"
+        ],
+        "entity_status": "active",
+        "status_detail": null,
+        "holding_type": "direct_subsidiary",
+        "last_verified": "2026",
+        "source_tag": "tavily"
+      },
+      {
+        "investor_name": "Tata Consultancy Services (subsidiary)",
+        "company_name": "CC StructureCo, LLC",
+        "stake_percent": null,
+        "listed": false,
+        "ticker": null,
+        "investment_value": null,
+        "source_links": [
+          "https://www.tcs.com/investor-relations/subsidiaries"
+        ],
+        "entity_status": "active",
+        "status_detail": null,
+        "holding_type": "direct_subsidiary",
+        "last_verified": "2026",
+        "source_tag": "tavily"
+      },
+      {
+        "investor_name": "Tata Consultancy Services",
+        "company_name": "Coastal Cloud Intermediate, LLC",
+        "stake_percent": null,
+        "listed": false,
+        "ticker": null,
+        "investment_value": null,
+        "source_links": [],
+        "entity_status": "active",
+        "status_detail": null,
+        "holding_type": "other",
+        "last_verified": null,
+        "source_tag": "tavily"
+      }
+    ],
+    "performance": []
+  },
+  "pledge": {
+    "status": {
+      "available": true,
+      "confidence": "high",
+      "notes": "Historical pledge activity on record but net pledged shares \u2264 0 (sum of Pledge Creation events minus Revokation events). 8 historical NSE SAST/PIT filing(s) \u2014 all revoked. Promoters currently have ~0% pledged.",
+      "sources": [
+        "https://www.screener.in/company/TCS/consolidated/",
+        "https://www.nseindia.com/companies-listing/corporate-filings-insider-trading"
+      ]
+    },
+    "current_percent": 0.0,
+    "risk_level": "low",
+    "trend": [
+      {
+        "quarter": "Jun 2023",
+        "percent_pledged": 0.0,
+        "lender": null
+      },
+      {
+        "quarter": "Sep 2023",
+        "percent_pledged": 0.0,
+        "lender": null
+      },
+      {
+        "quarter": "Dec 2023",
+        "percent_pledged": 0.0,
+        "lender": null
+      },
+      {
+        "quarter": "Mar 2024",
+        "percent_pledged": 0.0,
+        "lender": null
+      },
+      {
+        "quarter": "Jun 2024",
+        "percent_pledged": 0.0,
+        "lender": null
+      },
+      {
+        "quarter": "Sep 2024",
+        "percent_pledged": 0.0,
+        "lender": null
+      },
+      {
+        "quarter": "Dec 2024",
+        "percent_pledged": 0.0,
+        "lender": null
+      },
+      {
+        "quarter": "Mar 2025",
+        "percent_pledged": 0.0,
+        "lender": null
+      },
+      {
+        "quarter": "Jun 2025",
+        "percent_pledged": 0.0,
+        "lender": null
+      },
+      {
+        "quarter": "Sep 2025",
+        "percent_pledged": 0.0,
+        "lender": null
+      },
+      {
+        "quarter": "Dec 2025",
+        "percent_pledged": 0.0,
+        "lender": null
+      },
+      {
+        "quarter": "Mar 2026",
+        "percent_pledged": 0.0,
+        "lender": null
+      }
+    ],
+    "events": [
+      {
+        "acquirer": "Tata Sons Private Limited",
+        "transaction_type": "Pledge Revoke",
+        "mode": "Revokation of Pledge",
+        "shares": 66971840,
+        "value": 205479650896,
+        "before_pct": 72.16,
+        "after_pct": 72.16,
+        "date": "26-Mar-2021",
+        "intimation_date": "30-Mar-2021",
+        "category": "Promoters",
+        "xbrl_url": "https://nsearchives.nseindia.com/corporate/xbrl/IT_1097534_420194_31032021061900_WEB.xml"
+      },
+      {
+        "acquirer": "Tata Sons Limited",
+        "transaction_type": "Pledge",
+        "mode": "Pledge Creation",
+        "shares": 39802465,
+        "value": 68508002758,
+        "before_pct": 71.89,
+        "after_pct": 71.89,
+        "date": "05-Jun-2018",
+        "intimation_date": "07-Jun-2018",
+        "category": "Promoters",
+        "xbrl_url": "https://nsearchives.nseindia.com/corporate/xbrl/IT_1036565_15027_08062018063430_WEB.xml"
+      },
+      {
+        "acquirer": "Tata Sons Limited",
+        "transaction_type": "Pledge Revoke",
+        "mode": "Revokation of Pledge",
+        "shares": 897535,
+        "value": 1554755003,
+        "before_pct": 71.89,
+        "after_pct": 71.89,
+        "date": "01-Jun-2018",
+        "intimation_date": "01-Jun-2018",
+        "category": "Promoters",
+        "xbrl_url": null
+      },
+      {
+        "acquirer": "Tata Sons Limited",
+        "transaction_type": "Pledge Revoke",
+        "mode": "Revokation of Pledge",
+        "shares": 1200000,
+        "value": 3252120000,
+        "before_pct": 73.52,
+        "after_pct": 73.52,
+        "date": "17-Nov-2017",
+        "intimation_date": "20-Nov-2017",
+        "category": "Promoters",
+        "xbrl_url": null
+      },
+      {
+        "acquirer": "Tata Sons Limited",
+        "transaction_type": "Pledge Revoke",
+        "mode": "Revokation of Pledge",
+        "shares": 1200000,
+        "value": 3252120000,
+        "before_pct": 73.52,
+        "after_pct": 73.52,
+        "date": "17-Nov-2017",
+        "intimation_date": "20-Nov-2017",
+        "category": "Promoters",
+        "xbrl_url": null
+      },
+      {
+        "acquirer": "Tata Sons Limited",
+        "transaction_type": "Pledge Revoke",
+        "mode": "Revokation of Pledge",
+        "shares": 40000,
+        "value": 0,
+        "before_pct": 73.26,
+        "after_pct": 73.26,
+        "date": "29-Nov-2016",
+        "intimation_date": "01-Dec-2016",
+        "category": "Promoters",
+        "xbrl_url": null
+      },
+      {
+        "acquirer": "Tata Sons Limited",
+        "transaction_type": "Pledge Revoke",
+        "mode": "Revokation of Pledge",
+        "shares": 3650000,
+        "value": null,
+        "before_pct": 73.26,
+        "after_pct": 73.26,
+        "date": "31-May-2016",
+        "intimation_date": "02-Jun-2016",
+        "category": "Promoters",
+        "xbrl_url": null
+      },
+      {
+        "acquirer": "Tata Sons Limited",
+        "transaction_type": "Pledge",
+        "mode": "Pledge Creation",
+        "shares": 17000000,
+        "value": 38845000000,
+        "before_pct": 73.26,
+        "after_pct": 73.26,
+        "date": "21-Jan-2016",
+        "intimation_date": "25-Jan-2016",
+        "category": "Promoters",
+        "xbrl_url": null
+      }
+    ]
+  },
+  "overall_notes": [
+    "\u26a0\ufe0f Legal / enforcement mentions surfaced \u2014 review the Legal section before relying on this analysis for an entry decision."
+  ]
+}

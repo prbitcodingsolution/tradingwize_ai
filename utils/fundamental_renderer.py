@@ -21,7 +21,7 @@ instead of an empty block, so it's always clear WHY a section is empty.
 
 from __future__ import annotations
 
-from typing import Any, List, Optional
+from typing import Any, Dict, List, Optional
 
 import re
 
@@ -238,38 +238,162 @@ def _render_financials(block: FinancialTrend) -> None:
 # Section 2 — director profiles
 # ─────────────────────────────────────────────────────────
 
+_DIRECTOR_TYPE_BADGE = {
+    "chairman":                       ("👑 Chairman", "#7c3aed"),
+    "independent":                    ("🛡️ Independent", "#0891b2"),
+    "non_independent_executive":      ("⚙️ Executive", "#2563eb"),
+    "executive":                      ("⚙️ Executive", "#2563eb"),
+    "non_independent_non_executive":  ("🤝 Non-Exec", "#6b7280"),
+    "c_suite":                        ("👔 C-Suite", "#db2777"),
+}
+
+
+def _dir_type_badge(d: "DirectorProfile") -> str:
+    label, color = _DIRECTOR_TYPE_BADGE.get(
+        d.director_type or ("chairman" if d.is_chairman else "non_independent_non_executive"),
+        ("Board", "#6b7280"),
+    )
+    return (
+        f"<span style='background:{color};color:white;padding:1px 8px;"
+        f"border-radius:6px;font-size:0.7rem;font-weight:600;'>{label}</span>"
+    )
+
+
+def _source_tag_chip(tag: Optional[str]) -> str:
+    if not tag:
+        return ""
+    labels = {
+        "nse_filing":    ("🏦 NSE Filing", "#16a34a"),
+        "bse_filing":    ("🏦 BSE Filing", "#16a34a"),
+        "annual_report": ("📄 Annual Report", "#0891b2"),
+        "company_site":  ("🌐 Company Site", "#2563eb"),
+        "eci":           ("🗳️ ECI", "#16a34a"),
+        "court_record":  ("⚖️ Court Record", "#16a34a"),
+        "news":          ("📰 News", "#ca8a04"),
+        "tavily":        ("🔎 Web Search", "#6b7280"),
+    }
+    label, color = labels.get(tag, (tag, "#6b7280"))
+    return (
+        f"<span style='background:{color};color:white;padding:1px 6px;"
+        f"border-radius:4px;font-size:0.65rem;font-weight:600;margin-left:6px;'>"
+        f"{label}</span>"
+    )
+
+
+def _render_director_row(d: "DirectorProfile") -> None:
+    """Render one board-member / leadership row with the type badge and
+    a source-tag chip. Used by both sub-cards in `_render_directors`."""
+    header_bits = [d.name]
+    if d.designation:
+        header_bits.append(f"— {d.designation}")
+    if d.since_year:
+        label = d.since_year if any(c.isalpha() for c in d.since_year) else f"Since {d.since_year}"
+        header_bits.append(f"· {label}")
+    header = " ".join(header_bits)
+    with st.expander(header, expanded=False):
+        st.markdown(
+            f"{_dir_type_badge(d)}{_source_tag_chip(d.source_tag)}",
+            unsafe_allow_html=True,
+        )
+        if d.is_chairman:
+            st.markdown("**👑 Board Chairman**")
+        if d.appointment_date:
+            st.markdown(f"**Appointed:** {d.appointment_date}")
+        elif d.since_year:
+            st.markdown(f"**In current role since:** {d.since_year}")
+        if d.din:
+            st.markdown(f"**DIN:** `{d.din}`")
+        if d.background:
+            st.markdown(f"**Background:** {d.background}")
+        if d.other_directorships:
+            st.markdown("**Other directorships:**")
+            for od in d.other_directorships:
+                st.markdown(f"- {od}")
+        if d.source_links:
+            st.markdown("**Sources:**")
+            for s in d.source_links:
+                st.markdown(f"- {s}")
+
+
 def _render_directors(block: DirectorBlock) -> None:
-    st.markdown(f"### 👥 Director / Promoter Profiles  {_status_badge(block.status)}",
+    st.markdown(f"### 👥 Board & Leadership  {_status_badge(block.status)}",
                 unsafe_allow_html=True)
     if not block.status.available:
         _unavailable(block.status)
         return
-    for d in block.directors:
-        # Build header: "Name — Position · Since YYYY"
-        header_bits = [d.name]
-        if d.designation:
-            header_bits.append(f"— {d.designation}")
-        if d.since_year:
-            # Normalise display: bare "2023" → "Since 2023"; anything that
-            # already includes a word (e.g. "June 2024") is left as-is.
-            label = d.since_year if any(c.isalpha() for c in d.since_year) else f"Since {d.since_year}"
-            header_bits.append(f"· {label}")
-        header = " ".join(header_bits)
-        with st.expander(header, expanded=False):
-            if d.since_year:
-                st.markdown(f"**In current role since:** {d.since_year}")
-            if d.din:
-                st.markdown(f"**DIN:** `{d.din}`")
-            if d.background:
-                st.markdown(f"**Background:** {d.background}")
-            if d.other_directorships:
-                st.markdown("**Other directorships:**")
-                for od in d.other_directorships:
-                    st.markdown(f"- {od}")
-            if d.source_links:
-                st.markdown("**Sources:**")
-                for s in d.source_links:
-                    st.markdown(f"- {s}")
+
+    # Backwards-compat: cached payloads from v2 only have `directors`.
+    # Re-bucket them by `is_board_member` / `director_type` so the new
+    # split rendering still works for old data.
+    board = list(block.board_members) if block.board_members else [
+        d for d in block.directors if d.is_board_member or d.director_type in (
+            "chairman", "independent", "non_independent_executive",
+            "non_independent_non_executive", "executive",
+        )
+    ]
+    leadership = list(block.senior_leadership) if block.senior_leadership else [
+        d for d in block.directors if not d.is_board_member and d.director_type == "c_suite"
+    ]
+    # If even with the fallback we have nothing classified, treat the
+    # whole legacy `directors` list as board so the old behaviour stays.
+    if not board and not leadership and block.directors:
+        board = list(block.directors)
+
+    # ── Sub-section 1: Board of Directors ───────────────────────────────
+    if board:
+        chairman_count = sum(1 for d in board if d.is_chairman)
+        st.markdown(
+            f"#### 🏛️ Board of Directors ({len(board)})"
+            + (f" · 👑 Chairman: {next(d for d in board if d.is_chairman).name}"
+               if chairman_count else "")
+        )
+        st.caption(
+            "Statutory directors filed under SEBI LODR / Companies Act §149 — "
+            "Chairman, Executive Directors, Independent Directors, and Non-Executive Directors."
+        )
+        for d in board:
+            _render_director_row(d)
+    else:
+        st.warning(
+            "⚠️ No board members extracted from public sources. "
+            "Verify directly against the company's latest SEBI LODR / corporate-governance filing."
+        )
+
+    # ── Sub-section 2: Senior Leadership / C-Suite ──────────────────────
+    if leadership:
+        st.markdown(f"#### 👔 Senior Leadership / C-Suite ({len(leadership)})")
+        st.caption(
+            "C-suite executives and KMP who are NOT on the statutory board "
+            "(CFO, CTO, CIO, CHRO, CMO, General Counsel, business heads)."
+        )
+        for d in leadership:
+            _render_director_row(d)
+
+    # ── Sub-section 3: Departed directors (last 5 years) ────────────────
+    if block.departed_directors:
+        st.markdown(
+            f"#### 🚪 Departed in the Last 5 Years ({len(block.departed_directors)})"
+        )
+        for dd in block.departed_directors:
+            header_bits = [dd.name]
+            if dd.designation:
+                header_bits.append(f"— {dd.designation}")
+            if dd.departure_year:
+                label = (
+                    dd.departure_year if any(c.isalpha() for c in dd.departure_year)
+                    else f"Left {dd.departure_year}"
+                )
+                header_bits.append(f"· {label}")
+            header = " ".join(header_bits)
+            with st.expander(header, expanded=False):
+                if dd.departure_year:
+                    st.markdown(f"**Departed:** {dd.departure_year}")
+                if dd.departure_reason:
+                    st.markdown(f"**Reason:** {dd.departure_reason}")
+                if dd.source_links:
+                    st.markdown("**Sources:**")
+                    for s in dd.source_links:
+                        st.markdown(f"- {s}")
 
 
 # ─────────────────────────────────────────────────────────
@@ -297,6 +421,13 @@ def _render_political(block: PoliticalBlock) -> None:
         "other": ("🔹 Other", "#6b7280"),
     }
 
+    _ENTITY_SCOPE_BADGE = {
+        "listed_entity": ("🏢 Listed Entity", "#2563eb"),
+        "promoter_group": ("👥 Promoter Group", "#d97706"),
+        "parent": ("🏛️ Parent Co.", "#7c3aed"),
+        "subsidiary": ("📎 Subsidiary", "#0891b2"),
+    }
+    import html as _html
     for c in block.connections:
         color = _CONFIDENCE_COLOR.get(c.confidence, "#6b7280")
         cat_key = (c.category or "other").lower()
@@ -305,13 +436,51 @@ def _render_political(block: PoliticalBlock) -> None:
             f"<span style='background:{cat_color};color:white;padding:2px 8px;"
             f"border-radius:6px;font-size:0.72rem;font-weight:600;'>{cat_label}</span>"
         )
+        scope_label, scope_color = _ENTITY_SCOPE_BADGE.get(
+            getattr(c, "entity_scope", "listed_entity") or "listed_entity",
+            _ENTITY_SCOPE_BADGE["listed_entity"],
+        )
+        scope_badge = (
+            f"<span style='background:{scope_color};color:white;padding:2px 8px;"
+            f"border-radius:6px;font-size:0.72rem;font-weight:600;margin-left:6px;'>"
+            f"{scope_label}</span>"
+        )
+        # Build a meta strip with donor entity / amount / period when set.
+        meta_bits: List[str] = []
+        if getattr(c, "donor_entity", None):
+            meta_bits.append(f"<b>Donor:</b> {_html.escape(c.donor_entity)}")
+        if getattr(c, "amount", None):
+            meta_bits.append(f"<b>Amount:</b> {_html.escape(c.amount)}")
+        if getattr(c, "period", None):
+            meta_bits.append(f"<b>Period:</b> {_html.escape(c.period)}")
+        meta_html = (
+            f"<span style='display:block;margin-top:4px;font-size:0.82rem;'>"
+            f"{' · '.join(meta_bits)}</span>"
+            if meta_bits else ""
+        )
+        # Disclaimer when scope ≠ listed entity — the user explicitly
+        # asked for "Donation attributed to parent/promoter group, not
+        # the listed entity directly".
+        scope = getattr(c, "entity_scope", "listed_entity") or "listed_entity"
+        disclaimer_html = ""
+        if scope != "listed_entity":
+            disclaimer_html = (
+                f"<span style='display:block;margin-top:6px;padding:4px 8px;"
+                f"background:#fef3c7;color:#92400e;border-radius:4px;"
+                f"font-size:0.78rem;'>"
+                f"⚠️ Attributed to <b>{scope.replace('_', ' ')}</b>, "
+                f"not to the listed entity directly.</span>"
+            )
         st.markdown(
             f"<div style='border-left:4px solid {color};padding:10px 14px;"
             f"margin:8px 0;background:#0001;border-radius:4px;'>"
-            f"{category_badge} <b>{c.subject}</b><br>"
-            f"<span style='display:block;margin-top:6px;'>{c.finding}</span>"
+            f"{category_badge}{scope_badge} <b style='margin-left:6px;'>{_html.escape(c.subject)}</b><br>"
+            f"<span style='display:block;margin-top:6px;'>{_html.escape(c.finding)}</span>"
+            f"{meta_html}"
+            f"{disclaimer_html}"
             f"<span style='font-size:0.78rem;color:#888;margin-top:6px;display:block;'>"
-            f"Confidence: {c.confidence.upper()}</span></div>",
+            f"Confidence: {c.confidence.upper()}{_source_tag_chip(getattr(c, 'source_tag', None))}"
+            f"</span></div>",
             unsafe_allow_html=True,
         )
         if c.source_links:
@@ -448,6 +617,21 @@ def _render_legal(block: LegalBlock) -> None:
         "other":       ("🔹 Other", "#6b7280"),
     }
 
+    _CASE_STATUS_BADGE = {
+        "active":    ("🔴 Active", "#dc2626"),
+        "appealed":  ("🟠 Appealed", "#ea580c"),
+        "final":     ("⚪ Final", "#6b7280"),
+        "settled":   ("🟣 Settled", "#7c3aed"),
+        "dismissed": ("⚪ Dismissed", "#6b7280"),
+        "closed":    ("⚪ Closed", "#6b7280"),
+        "unknown":   ("❔ Unknown status", "#9ca3af"),
+    }
+    _ENTITY_SCOPE_BADGE = {
+        "listed_entity":  ("🏢 Listed Entity", "#2563eb"),
+        "promoter_group": ("👥 Promoter Group", "#d97706"),
+        "parent":         ("🏛️ Parent Co.", "#7c3aed"),
+        "subsidiary":     ("📎 Subsidiary", "#0891b2"),
+    }
     import html as _html
     for case in block.cases:
         color = _CONFIDENCE_COLOR.get(case.confidence, "#6b7280")
@@ -457,16 +641,63 @@ def _render_legal(block: LegalBlock) -> None:
             f"<span style='background:{ct_color};color:white;padding:2px 8px;"
             f"border-radius:6px;font-size:0.72rem;font-weight:600;'>{ct_label}</span>"
         )
+        cs_key = (getattr(case, "case_status", "unknown") or "unknown").lower()
+        cs_label, cs_color = _CASE_STATUS_BADGE.get(cs_key, _CASE_STATUS_BADGE["unknown"])
+        status_badge = (
+            f"<span style='background:{cs_color};color:white;padding:2px 8px;"
+            f"border-radius:6px;font-size:0.72rem;font-weight:600;margin-left:6px;'>"
+            f"{cs_label}</span>"
+        )
+        scope = getattr(case, "entity_scope", "listed_entity") or "listed_entity"
+        scope_label, scope_color = _ENTITY_SCOPE_BADGE.get(
+            scope, _ENTITY_SCOPE_BADGE["listed_entity"]
+        )
+        scope_badge = (
+            f"<span style='background:{scope_color};color:white;padding:2px 8px;"
+            f"border-radius:6px;font-size:0.72rem;font-weight:600;margin-left:6px;'>"
+            f"{scope_label}</span>"
+        )
         published_bit = (
             f" · {_html.escape(case.published)}" if case.published else ""
         )
+        last_updated_bit = (
+            f" · Last update: {_html.escape(case.last_updated)}"
+            if getattr(case, "last_updated", None) else ""
+        )
+        # Original vs final amount strip — the Epic Systems "$420 M
+        # intermediate vs $140 M final" case made this critical to surface
+        # so users don't read an outdated appellate figure as the bottom line.
+        amount_bits: List[str] = []
+        if getattr(case, "jurisdiction", None):
+            amount_bits.append(f"<b>Court:</b> {_html.escape(case.jurisdiction)}")
+        if getattr(case, "original_award", None):
+            amount_bits.append(f"<b>Original:</b> {_html.escape(case.original_award)}")
+        if getattr(case, "final_amount", None):
+            amount_bits.append(f"<b>Final:</b> {_html.escape(case.final_amount)}")
+        amount_html = (
+            f"<span style='display:block;margin-top:4px;font-size:0.82rem;'>"
+            f"{' · '.join(amount_bits)}</span>"
+            if amount_bits else ""
+        )
+        scope_disclaimer = ""
+        if scope != "listed_entity":
+            scope_disclaimer = (
+                f"<span style='display:block;margin-top:6px;padding:4px 8px;"
+                f"background:#fef3c7;color:#92400e;border-radius:4px;"
+                f"font-size:0.78rem;'>⚠️ Case attributed to "
+                f"<b>{scope.replace('_', ' ')}</b>, not the listed entity.</span>"
+            )
         st.markdown(
             f"<div style='border-left:4px solid {color};padding:10px 14px;"
             f"margin:8px 0;background:#0001;border-radius:4px;'>"
-            f"{type_badge} <b style='margin-left:6px;'>{_html.escape(case.subject)}</b><br>"
+            f"{type_badge}{status_badge}{scope_badge} "
+            f"<b style='margin-left:6px;'>{_html.escape(case.subject)}</b><br>"
             f"<span style='display:block;margin-top:6px;'>{_html.escape(case.summary)}</span>"
+            f"{amount_html}"
+            f"{scope_disclaimer}"
             f"<span style='font-size:0.78rem;color:#888;margin-top:6px;display:block;'>"
-            f"Confidence: {case.confidence.upper()}{published_bit}</span></div>",
+            f"Confidence: {case.confidence.upper()}{published_bit}{last_updated_bit}"
+            f"{_source_tag_chip(getattr(case, 'source_tag', None))}</span></div>",
             unsafe_allow_html=True,
         )
         if case.source_links:
@@ -490,19 +721,81 @@ def _render_investments(block: InvestmentsBlock) -> None:
         return
 
     if block.investments:
-        st.markdown("**Cross-holdings / related-party companies:**")
-        df = pd.DataFrame([
-            {
+        # Split direct holdings (TCS owns) from promoter-group holdings
+        # (Tata Sons owns) so the user can see at a glance which entities
+        # are actually on the company's books.
+        direct_holdings = [
+            inv for inv in block.investments
+            if (inv.holding_type or "other") != "promoter_group"
+        ]
+        promoter_holdings = [
+            inv for inv in block.investments
+            if (inv.holding_type or "other") == "promoter_group"
+        ]
+        # Warn at the top if any entry has a non-active status — the user
+        # explicitly asked for this badge so stale entries like CMC / Vistara
+        # are unmissable.
+        stale_count = sum(
+            1 for inv in block.investments
+            if (inv.entity_status or "active") not in ("active", "unknown")
+        )
+        if stale_count:
+            st.warning(
+                f"⚠️ {stale_count} cross-holding(s) flagged as merged/dissolved/divested "
+                "— see the Status column."
+            )
+
+        _STATUS_EMOJI = {
+            "active":    "✅ Active",
+            "merged":    "🔄 Merged",
+            "dissolved": "🛑 Dissolved",
+            "divested":  "💼 Divested",
+            "unknown":   "❔ Unknown",
+        }
+        _HOLDING_TYPE_LABEL = {
+            "direct_subsidiary": "Direct subsidiary",
+            "joint_venture":     "JV",
+            "associate":         "Associate",
+            "cross_holding":     "Cross-holding",
+            "promoter_group":    "Promoter group",
+            "other":             "Other",
+        }
+
+        def _inv_row(inv: Any) -> Dict[str, Any]:
+            status = (inv.entity_status or "active").lower()
+            return {
+                "Status": _STATUS_EMOJI.get(status, status.title()),
                 "Investor": inv.investor_name,
                 "Company": inv.company_name,
+                "Type": _HOLDING_TYPE_LABEL.get(
+                    (inv.holding_type or "other").lower(), "Other"
+                ),
                 "Stake %": _format_pct(inv.stake_percent),
                 "Listed": "Yes" if inv.listed else "No",
                 "Ticker": inv.ticker or "—",
                 "Value": inv.investment_value or "—",
+                "Last verified": inv.last_verified or "—",
+                "Notes": inv.status_detail or "",
             }
-            for inv in block.investments
-        ])
-        st.dataframe(df, use_container_width=True, hide_index=True)
+
+        if direct_holdings:
+            st.markdown(f"#### 🏢 Direct Holdings — {len(direct_holdings)}")
+            st.caption(
+                f"Entities the listed company holds directly "
+                "(subsidiaries, JVs, associates, cross-holdings)."
+            )
+            df = pd.DataFrame([_inv_row(inv) for inv in direct_holdings])
+            st.dataframe(df, use_container_width=True, hide_index=True)
+
+        if promoter_holdings:
+            st.markdown(f"#### 👥 Promoter Group / Related-Party Entities — {len(promoter_holdings)}")
+            st.caption(
+                "Entities held by the promoter / parent group, NOT by the "
+                "listed company directly. Shown for context but do not "
+                "appear on the listed entity's books."
+            )
+            df = pd.DataFrame([_inv_row(inv) for inv in promoter_holdings])
+            st.dataframe(df, use_container_width=True, hide_index=True)
 
     if block.performance:
         st.markdown("**Portfolio company performance (listed only):**")
