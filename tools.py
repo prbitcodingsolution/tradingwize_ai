@@ -40,6 +40,13 @@ else:
     TAVILY_ENABLED = True
     print(f"✅ Tavily API key loaded: {TAVILY_API_KEY[:10]}...")
 
+# Free search (DuckDuckGo / Google News RSS) is the PRIMARY backend to avoid
+# Tavily costs. Tavily is used only as a fallback. Set FREE_SEARCH_ENABLED=false
+# in .env to force Tavily-only behaviour.
+FREE_SEARCH_ENABLED = os.getenv("FREE_SEARCH_ENABLED", "true").strip().lower() not in ("false", "0", "no")
+if FREE_SEARCH_ENABLED:
+    print("🆓 Free web search enabled (DuckDuckGo + Google News RSS); Tavily is fallback")
+
 
 class StockTools:
     """Collection of tools for stock analysis"""
@@ -270,7 +277,35 @@ class StockTools:
     @staticmethod
     def _search_with_tavily(query: str, domain: Optional[List[str]] = None) -> tuple:
         """
-        Use Tavily API to search for stock information
+        Search for stock information.
+
+        PRIMARY backend is free DuckDuckGo search (no API key, no cost).
+        Tavily (paid) is used only as a FALLBACK when the free search returns
+        nothing or is unavailable. Name kept for backward compatibility with
+        the many existing callers.
+
+        Returns: (results_list, answer_string)
+            results_list items have Tavily-compatible keys: title / url / content
+        """
+        if FREE_SEARCH_ENABLED:
+            try:
+                from utils.free_search import ddg_search
+                free_results = ddg_search(query, domains=domain, max_results=5)
+                if free_results:
+                    print(f"🆓 Free search (DuckDuckGo) returned {len(free_results)} results")
+                    # DuckDuckGo has no built-in 'answer' summary; callers that
+                    # used Tavily's answer already generate their own LLM summary.
+                    return free_results, ''
+                print("ℹ️ Free search returned no results; falling back to Tavily")
+            except Exception as exc:  # noqa: BLE001
+                print(f"⚠️ Free search error ({exc}); falling back to Tavily")
+
+        return StockTools._tavily_api_search(query, domain)
+
+    @staticmethod
+    def _tavily_api_search(query: str, domain: Optional[List[str]] = None) -> tuple:
+        """
+        Use Tavily API to search for stock information (paid fallback).
         Returns: (results_list, answer_string)
         """
         # Check if Tavily is enabled

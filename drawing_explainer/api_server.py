@@ -11,9 +11,9 @@ Two equivalent ways to run:
 Endpoints:
 
     GET  /health
-    POST /api/explain               — fetch session from LMS, then explain
-    POST /api/explain-from-session  — explain an already-loaded session JSON
-                                       (handy when the frontend already has it)
+    POST /api/v1/explain               — fetch session from LMS, then explain
+    POST /api/v1/explain-from-session  — explain an already-loaded session JSON
+                                          (handy when the frontend already has it)
 """
 
 from __future__ import annotations
@@ -80,7 +80,7 @@ app.add_middleware(
 
 
 class ExplainRequest(BaseModel):
-    """Request body for `/api/explain`.
+    """Request body for `/api/v1/explain`.
 
     Pass EITHER `chapter_id` (explain every trade in the chapter) OR
     `answer_id` (explain just that one trade) — not both. The chapter path
@@ -352,18 +352,16 @@ def health() -> Dict[str, Any]:
     return {
         "status": "ok",
         "service": "drawing_explainer",
-        "model": os.getenv("DRAWING_EXPLAINER_MODEL", "openai/gpt-oss-120b"),
+        "model": os.getenv("DRAWING_EXPLAINER_MODEL", "meta-llama/llama-3.3-70b-instruct:free"),
     }
 
 
-@app.post("/api/explain")
-def explain_endpoint(req: ExplainRequest) -> Dict[str, Any]:
-    """Fetch the session JSON from the LMS, then run the LLM pipeline.
+def _run_explain(req: "ExplainRequest", *, format_version: str) -> Dict[str, Any]:
+    """Shared handler body for `/api/v1/explain` and `/api/v2/explain`.
 
-    All parameters are passed as a **JSON body** (see `ExplainRequest`).
-    Routes by which id the caller supplied:
-      - `answer_id` → `single-result` (one trade)
-      - `chapter_id` → `result-screenshot-view` (every trade in the chapter)
+    Both endpoints accept the same request body — they differ only in which
+    card schema the LLM is asked to emit (`format_version`) and which markdown
+    renderer the explanation goes through.
     """
     chapter_id_clean = _clean_id(req.chapter_id)
     answer_ids_clean = _clean_id_list(req.answer_id)
@@ -393,6 +391,7 @@ def explain_endpoint(req: ExplainRequest) -> Dict[str, Any]:
                     max_workers=req.max_workers,
                     analysis_type=analysis_type_clean,
                     user_profile=user_profile_clean,
+                    format_version=format_version,
                 )
             else:
                 result = explain_from_multiple_answers(
@@ -403,6 +402,7 @@ def explain_endpoint(req: ExplainRequest) -> Dict[str, Any]:
                     max_workers=req.max_workers,
                     analysis_type=analysis_type_clean,
                     user_profile=user_profile_clean,
+                    format_version=format_version,
                 )
             return _attach_framework_echo(result, analysis_type_clean)
 
@@ -426,6 +426,7 @@ def explain_endpoint(req: ExplainRequest) -> Dict[str, Any]:
             max_workers=req.max_workers,
             analysis_type=analysis_type_clean,
             user_profile=user_profile_clean,
+            format_version=format_version,
         )
         return _attach_framework_echo(result, analysis_type_clean)
     except HTTPException:
@@ -456,14 +457,39 @@ def explain_endpoint(req: ExplainRequest) -> Dict[str, Any]:
         raise HTTPException(status_code=500, detail=str(exc))
 
 
-@app.post("/api/explain-from-session")
-def explain_from_session_endpoint(req: ExplainFromSessionRequest) -> Dict[str, Any]:
-    """Bypass the LMS session fetch — caller posts the session JSON directly.
+@app.post("/api/v1/explain")
+def explain_endpoint(req: ExplainRequest) -> Dict[str, Any]:
+    """Fetch the session JSON from the LMS, then run the LLM pipeline.
 
-    If `bearer_token` is supplied, candles are still fetched per question
-    from `/api/v1/mentor/get-forex-data/` so the LLM can validate drawings
-    against real price action.
+    All parameters are passed as a **JSON body** (see `ExplainRequest`).
+    Routes by which id the caller supplied:
+      - `answer_id` → `single-result` (one trade)
+      - `chapter_id` → `result-screenshot-view` (every trade in the chapter)
     """
+    return _run_explain(req, format_version="v1")
+
+
+@app.post("/api/v2/explain")
+def explain_endpoint_v2(req: ExplainRequest) -> Dict[str, Any]:
+    """v2 of `/api/v1/explain` with the new student-facing card shape:
+
+      - 🎯 Trade Outcome — TP win / SL loss / breakeven message
+      - 📍 Market Direction — Bullish / Bearish / Sideways
+      - 💡 Why This Direction — structural reason for the direction
+      - 🧭 Trade Alignment — did the student's BUY/SELL match the market
+
+    Same request body as v1. Legacy v1 fields (overall_score,
+    market_analysis, student_review, mentor_note) stay on the JSON for
+    backward compatibility but are NOT rendered into the markdown
+    `explanation`.
+    """
+    return _run_explain(req, format_version="v2")
+
+
+def _run_explain_from_session(
+    req: "ExplainFromSessionRequest", *, format_version: str,
+) -> Dict[str, Any]:
+    """Shared handler body for v1 + v2 explain-from-session."""
     analysis_type_clean = _validate_analysis_type(req.analysis_type)
     user_profile_clean = _build_user_profile(req)
     try:
@@ -477,6 +503,7 @@ def explain_from_session_endpoint(req: ExplainFromSessionRequest) -> Dict[str, A
             fetch_candles_for_grading=req.fetch_candles_for_grading,
             analysis_type=analysis_type_clean,
             user_profile=user_profile_clean,
+            format_version=format_version,
         )
         return _attach_framework_echo(result, analysis_type_clean)
     except requests.ConnectionError:
@@ -494,3 +521,22 @@ def explain_from_session_endpoint(req: ExplainFromSessionRequest) -> Dict[str, A
     except Exception as exc:
         logger.exception("explain_from_session_endpoint failed")
         raise HTTPException(status_code=500, detail=str(exc))
+
+
+@app.post("/api/v1/explain-from-session")
+def explain_from_session_endpoint(req: ExplainFromSessionRequest) -> Dict[str, Any]:
+    """Bypass the LMS session fetch — caller posts the session JSON directly.
+
+    If `bearer_token` is supplied, candles are still fetched per question
+    from `/api/v1/mentor/get-forex-data/` so the LLM can validate drawings
+    against real price action.
+    """
+    return _run_explain_from_session(req, format_version="v1")
+
+
+@app.post("/api/v2/explain-from-session")
+def explain_from_session_endpoint_v2(req: ExplainFromSessionRequest) -> Dict[str, Any]:
+    """v2 of `/api/v1/explain-from-session` — same request body, but renders
+    the new student-facing card (Trade Outcome / Market Direction / Why /
+    Alignment) instead of the legacy mentor card."""
+    return _run_explain_from_session(req, format_version="v2")

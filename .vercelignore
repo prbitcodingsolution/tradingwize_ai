@@ -56,8 +56,6 @@ __pycache__/
 .claude/
 README.md
 CLAUDE.md
-requirements1.txt
-requirements1.macos.txt
 requirements-full.txt
 pyproject.toml
 .python-version

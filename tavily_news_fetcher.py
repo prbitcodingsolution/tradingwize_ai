@@ -126,7 +126,36 @@ def call_tavily(query: str, api_key: str, domains: List[str], max_results: int =
         return []
 
 
-def fetch_news_for_symbol(symbol: str, api_key: str) -> List[Dict]:
+def fetch_news_for_symbol(symbol: str, api_key: str = "") -> List[Dict]:
+    """
+    Fetch news for a stock symbol.
+
+    PRIMARY: Google News RSS (free, key-less, unlimited) restricted to the same
+    trusted financial domains. FALLBACK: Tavily (paid) via
+    `_fetch_news_with_tavily`, used only when the free path returns nothing.
+
+    `api_key` is kept for backward compatibility with existing callers.
+    """
+    # Try the free Google News RSS path first
+    try:
+        from utils.free_search import google_news_rss
+        free_items = google_news_rss(symbol, domains=NEWS_DOMAINS, max_results=20)
+        if free_items:
+            logger.info(f"Collected {len(free_items)} news items for {symbol} via Google News RSS (free)")
+            return free_items
+        logger.info("Google News RSS returned nothing; falling back to Tavily")
+    except Exception as exc:  # noqa: BLE001
+        logger.warning(f"Free news fetch failed ({exc}); falling back to Tavily")
+
+    if not api_key:
+        api_key = os.getenv("TAVILY_API_KEY", "")
+    if not api_key:
+        logger.warning("No Tavily API key available for fallback; returning empty news list")
+        return []
+    return _fetch_news_with_tavily(symbol, api_key)
+
+
+def _fetch_news_with_tavily(symbol: str, api_key: str) -> List[Dict]:
     """
     Fetch news for a stock symbol from all configured financial news domains.
 

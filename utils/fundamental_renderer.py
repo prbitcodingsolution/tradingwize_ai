@@ -37,6 +37,7 @@ except Exception:  # plotly is in requirements.txt — guard anyway
 
 from models import (
     DirectorBlock,
+    DirectorProfile,
     FinancialTrend,
     FundamentalAnalysis,
     InvestmentsBlock,
@@ -248,7 +249,7 @@ _DIRECTOR_TYPE_BADGE = {
 }
 
 
-def _dir_type_badge(d: "DirectorProfile") -> str:
+def _dir_type_badge(d: DirectorProfile) -> str:
     label, color = _DIRECTOR_TYPE_BADGE.get(
         d.director_type or ("chairman" if d.is_chairman else "non_independent_non_executive"),
         ("Board", "#6b7280"),
@@ -280,7 +281,7 @@ def _source_tag_chip(tag: Optional[str]) -> str:
     )
 
 
-def _render_director_row(d: "DirectorProfile") -> None:
+def _render_director_row(d: DirectorProfile) -> None:
     """Render one board-member / leadership row with the type badge and
     a source-tag chip. Used by both sub-cards in `_render_directors`."""
     header_bits = [d.name]

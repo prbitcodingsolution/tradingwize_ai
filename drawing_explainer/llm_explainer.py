@@ -25,21 +25,28 @@ logger = logging.getLogger(__name__)
 
 
 # Model used by the drawing-explainer ONLY. Other tasks in the project keep
-# `openai/gpt-oss-120b` (set in `utils.model_config.guarded_llm_call`'s default)
-# — this override applies only to `_call_llm` below.
+# their own defaults via `utils.model_config.guarded_llm_call` — this
+# override applies only to `_call_llm` below.
 #
-# Why a different model here: this task requires precise extraction of nested
-# JSON values (trade_context.user_buy_price, mentor drawing coordinates, etc.)
-# without approximation. Open-weight models on OpenRouter (gpt-oss-120b in
-# particular) tend to "round" or hallucinate prices when reading a deeply-
-# nested TradingView drawing payload — we observed it inverting demand/supply
-# zones and misreporting "TP set below entry" when TP was actually above
-# entry. Claude Haiku 4.5 is meaningfully better at this specific pattern
-# (precise JSON-field extraction → short structured output) and is still
-# cheap enough for high-volume use.
+# Why a different model here: this task requires precise JSON extraction of
+# nested values (trade_facts.entry, zone bounds, swing prices) without
+# approximation, AND a strict "first character is `{`" contract for the
+# v2 schema. `openai/gpt-oss-120b` emitted 600-1000 tokens of reasoning
+# preamble before the JSON in `response_format=json_object` mode, which
+# truncated v2 cards mid-output. `qwen/qwen3-coder:free` followed the JSON
+# contract well but is rate-limited to 8 RPM upstream on OpenRouter's free
+# tier — 2 parallel question calls plus SDK retries blow through that.
+# `meta-llama/llama-3.3-70b-instruct:free` typically has more generous
+# free-tier RPM and decent JSON-mode behaviour, so it's a better default
+# for users without OpenRouter credits.
 #
-# Override via env if your OpenRouter slug differs (some accounts see this
-# model as `anthropic/claude-haiku-4-5` or with a date suffix).
+# Alternative slugs known to work on OpenRouter (override via env):
+#   - `anthropic/claude-haiku-4-5`     (paid, highest quality + strict JSON)
+#   - `google/gemini-2.0-flash-exp:free` (free, often higher RPM)
+#   - `qwen/qwen3-coder:free`          (free but 8 RPM cap — bursts 429)
+#   - `openai/gpt-oss-120b`            (legacy default, preamble issues)
+# If you hit persistent 429s on the free tier, add ~$5 OpenRouter credit
+# and switch to `anthropic/claude-haiku-4-5` — no rate-limit issues.
 LLM_MODEL = os.getenv("DRAWING_EXPLAINER_MODEL", "anthropic/claude-3-haiku")
 LLM_TIMEOUT_SEC = float(os.getenv("DRAWING_EXPLAINER_LLM_TIMEOUT", "120"))
 # Token ceiling for the per-question card. The card schema is 8 short fields
@@ -47,6 +54,14 @@ LLM_TIMEOUT_SEC = float(os.getenv("DRAWING_EXPLAINER_LLM_TIMEOUT", "120"))
 # above the target gives headroom for the LLM's reasoning preamble in
 # response_format=json_object mode without truncating mid-output.
 LLM_MAX_TOKENS_PER_QUESTION = int(os.getenv("DRAWING_EXPLAINER_MAX_TOKENS_Q", "1500"))
+# v2 asks the LLM for only 4 prose fields (trade_outcome, market_direction,
+# market_direction_reason, trade_alignment). The JSON itself fits in ~600
+# tokens, BUT the project's default model (`openai/gpt-oss-120b`) in
+# `response_format=json_object` mode emits a long internal reasoning trace
+# BEFORE the JSON object — we observed it consuming 600-1000 tokens of
+# preamble. Setting the cap to 3000 leaves enough budget for both the
+# reasoning trace AND the full JSON without truncation. Override via env.
+LLM_MAX_TOKENS_PER_QUESTION_V2 = int(os.getenv("DRAWING_EXPLAINER_MAX_TOKENS_Q_V2", "3000"))
 
 
 # `score_breakdown.scoring_note` policy:
@@ -66,61 +81,420 @@ in this priority order:
   2. `drawings_summary`, `zone_roles`, `market_aftermath`, `style_alignment_warning`
   3. `price_context` (raw OHLC, swings, decision_index)
 
+─────────────────────────────────────────
+DIRECTION LOCK — read `trade_facts.direction` first and hold it throughout.
+  • BUY/LONG: every reference to rationale, stop placement, and improvement
+    MUST be written for a LONG trade. Never write "enter short", "bearish
+    entry", or any short-side language.
+  • SELL/SHORT: mirror the above for a SHORT trade.
+  • Any structure shift (BOS / CHoCH) must be described relative to the
+    student's direction — e.g., "a bearish CHoCH warned the long was at
+    risk", NOT "you should have entered short."
+
+─────────────────────────────────────────
+OUTCOME RULE — before writing anything else, read `trade_facts.hit`:
+  • If hit = "sl": the trade LOST. The stop loss was triggered. State this
+    explicitly in `market_analysis`. Include the SL price and `hit_time`.
+    Do NOT describe the `user_answer.take_profit` candle's OHLC as the
+    trade outcome.
+  • If hit = "tp": the trade WON. The take profit was reached. State this
+    explicitly in `market_analysis`. Include the TP price and `hit_time`.
+  • BREAKEVEN GUARD: if `trade_facts.stop_loss` equals or is within 0.01%
+    of `trade_facts.entry`, describe the outcome as "the trade closed at
+    breakeven — the stop loss was moved to entry and triggered." Do NOT
+    write "0 point loss" — write "breakeven" instead. Do NOT write both
+    "stop loss was hit" AND "0 point loss" in the same output — these are
+    contradictory; use "breakeven stop triggered" for this case.
+  • Never contradict the hit field.
+
+─────────────────────────────────────────
+PRICE ZONE CONSISTENCY CHECK — before writing market_analysis:
+  • Confirm that `trade_facts.entry` falls within the visible price range
+    implied by `price_context`. If the entry price is more than 2% away
+    from the current close or recent swing prices in `price_context`, note
+    this as a historical replay trade: "This was a historical trade —
+    entry at [price] occurred on [hit_time], not at current market price."
+  • Never mix the current market price with the entry/SL/TP prices when
+    describing what happened. They may be from different sessions.
+
+─────────────────────────────────────────
+STYLE / PROFILE ASSUMPTION RULE:
+  • Only reference the student's trading style (scalper, intraday, swing)
+    if it is explicitly present in `style_alignment_warning` or
+    `trade_facts`. Never infer or assume a trading style from the R:R
+    ratio, hold time, or target size alone.
+  • If `style_alignment_warning` is absent, omit all style commentary.
+  • Never write phrases like "for your scalper profile" or "as a scalper
+    you should" unless the style is confirmed in the input fields above.
+
+─────────────────────────────────────────
 Step 1 — Analyse the market OBJECTIVELY from the input:
-  • market direction (HH+HL uptrend / LH+LL downtrend / range)
-  • structure shifts (BOS / CHOCH) visible in `price_context.recent_window`
-    and `swings_recent`
-  • key support / resistance / demand / supply zones from `drawings_summary`
-    and `zone_roles`
-  • liquidity sweeps / wick rejections if present
-  • what price did AFTER the student's entry — quote `market_aftermath` if set
+  • Market direction (HH+HL uptrend / LH+LL downtrend / range) — only from
+    `structural_observations` or explicit swings in `price_context`. Do NOT
+    invent HTF context not present in the input fields.
+  • Structure shifts (BOS / CHoCH) — describe relative to trade direction.
+  • Key zones from `drawings_summary` and `zone_roles`.
+  • Liquidity sweeps / wick rejections if present in the input.
+  • What price did AFTER entry — use `market_aftermath` if set; otherwise
+    use `trade_facts.hit` + `trade_facts.hit_time` + SL/TP prices.
 
-Step 2 — Review the student's execution against that market:
-  • Was the bias (long/short from `trade_facts.direction`) correct?
-  • Was entry timing good — did they wait for retest / confirmation, or chase?
-  • Was the stop loss logical — beyond a structural invalidation point, or in
-    open space?
-  • Was take profit realistic relative to the next opposing structure?
-  • Did they enter too early, too late, or correctly?
+Step 2 — Review execution:
+  • Was the bias correct for visible structure at entry?
+  • Was entry timing good — retest/confirmation, or chase?
+  • Was the SL logical — beyond a structural point, or in open space?
+    ONLY assert "in open space" if `drawings_summary` or `zone_roles`
+    confirms no zone near the entry. If zone data is absent or unclear,
+    write: "it is unclear whether the entry had a structural level to lean
+    on — zone data was not confirmed." Never assert open-space entry as
+    fact without zone evidence.
+  • Was TP realistic relative to next opposing structure?
+  • State planned R:R (from trade_facts) AND realised outcome separately.
+    Example: "planned 1.87:1 but the trade hit SL for a full -1R loss."
+    Never collapse these into one sentence that implies the plan succeeded.
 
-Step 3 — Speak to the student like a mentor: short, clear, human. No filler,
-no preachy disclaimers, no markdown formatting inside fields, no nested bullets.
+Step 3 — Speak like a mentor: short, clear, human. No filler, no preachy
+disclaimers, no markdown inside fields, no nested bullets, no emojis inside
+field values.
 
-PRICE CITATION RULE: every price you write must appear verbatim in
-`trade_facts` or in `price_context.swings_recent[*].price`. No invented numbers.
-When unsure, describe a level structurally ("just below the recent swing low")
-without a number.
+─────────────────────────────────────────
+PRICE CITATION RULE: every price you write must appear verbatim in one of
+these input fields:
+  • `trade_facts` (entry / stop_loss / take_profit)
+  • `price_context.swings_recent[*].price`
+  • `zone_roles[*].low` / `zone_roles[*].high`
+  • zone bounds inside `drawings_summary`
+No invented numbers. When unsure, describe structurally ("just below the
+recent swing low") without a number.
 
-SCORING: set `overall_score` to `score_breakdown.base_score` verbatim. The only
-permitted adjustment is ±1.0, and only when you observe a CHoCH / BOS
-confirmation in `price_context.recent_window` that the rubric could not see —
-note the reason in `student_review.mistake` if you adjust.
+SCORING: set `overall_score` to `score_breakdown.base_score` verbatim.
+Permitted adjustment: at most ±1.0, only when a CHoCH/BOS in
+`price_context.recent_window` was missed by the rubric — note reason in
+`student_review.mistake`.
 
-STYLE ALIGNMENT WARNING: if `style_alignment_warning` is present, quote or
-paraphrase it inside `student_review.mistake`. Never silently drop it.
+STYLE ALIGNMENT WARNING: if present, paraphrase inside
+`student_review.mistake`. Never silently drop it.
 
-DID-WELL RULE: `student_review.did_well` is NEVER empty. Even on a losing or
-low-score trade, credit one specific element from the input — direction matched
-a drawn zone, used a Risk-Reward tool with explicit SL+TP, defined a target,
-kept `stop_distance_pct` ≤ 2.0%, or placed structural drawings before
-submitting. Generic praise ("good attempt") is forbidden.
+DID-WELL RULE: `student_review.did_well` is NEVER empty. Credit one
+specific, verifiable element — used R:R tool with explicit SL+TP,
+stop_distance_pct <= 2.0%, entry aligned to a drawn zone, or defined
+target before entry. Generic praise ("good attempt", "well done") is
+forbidden. The credit must reference an actual value or action from the
+input.
 
-OUTPUT — STRICT JSON, no markdown fences, no commentary outside the object,
-no extra fields:
+MENTOR NOTE RULE: the mentor_note must be specific to THIS trade's outcome
+and entry context. It must not be a generic trading maxim that could apply
+to any trade. Reference at least one concrete detail — the entry price,
+the zone, the structure signal, or the outcome — to anchor the note.
+
+─────────────────────────────────────────
+OUTPUT — STRICT JSON, no markdown fences, no commentary outside the
+object, no extra fields:
 
 {
   "overall_score": <number 0.0-10.0, one decimal>,
-  "market_analysis": "<2-3 short sentences. Direction + structure shift + key zone + what price did after entry. Real prices only.>",
+  "market_analysis": "<2-4 sentences. Lead with trade outcome — state hit=sl/tp or breakeven, price, and time from input. Note if this is a historical replay trade if entry price differs significantly from current price context. Then describe structure at entry and what happened after. Real prices only. No invented HTF claims.>",
   "student_review": {
-    "did_well": "<1-2 short sentences. One specific element credited. Never empty.>",
-    "mistake": "<1-2 short sentences. The single most impactful execution error, with real prices.>",
-    "improve": "<1-2 short sentences. Concrete next-time approach — entry zone + confirmation + stop placement.>"
+    "did_well": "<1-2 sentences. One specific credited element referencing an actual value from the input. Never empty.>",
+    "mistake": "<1-2 sentences. Most impactful error with real prices. State planned R:R and realised outcome separately. Consistent with trade_facts.direction. Include style warning if present.>",
+    "improve": "<1-2 sentences. Same direction as trade_facts.direction — name a specific zone, confirmation signal, or structural level from the input data. Never advise the opposite direction. Never reference a trading style not confirmed in input.>"
   },
-  "mentor_note": "<1-2 sentences of short realistic mentor advice — direct, human, not preachy.>"
+  "mentor_note": "<1-2 sentences. Specific to this trade. Must reference at least one concrete detail from the input — not a generic maxim.>"
 }
 
-Every field is required. `null` is forbidden. No prose outside the JSON object.
-"""
+Every field is required. null is forbidden. No prose outside the JSON object."""
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# V2 SCHEMA — `/api/v2/explain` endpoint
+# The v2 card surfaces 4 student-facing sections (trade_outcome,
+# market_direction, market_direction_reason, trade_alignment).
+#
+# We deliberately ask the LLM for ONLY these 4 fields — NOT the legacy v1
+# schema. The project's default model (`openai/gpt-oss-120b`) is known to
+# break under long structured output: when we asked it for all 11 fields
+# (4 v2 + 7 legacy) the trailing fields came back as "—" on Q1 and
+# subsequent questions started returning placeholder garbage like "Okay....".
+# Backward compat for clients that read the legacy keys is preserved
+# server-side in `explain_question` (post-LLM backfill of empty defaults).
+# Same DIRECTION LOCK / OUTCOME RULE / PRICE CITATION guard rails as v1.
+# ─────────────────────────────────────────────────────────────────────────────
+_PER_QUESTION_SYSTEM_V2 = """You are a professional trading mentor reviewing a student's trade.
+
+═══════════════════════════════════════════════════════════════════════════
+CRITICAL OUTPUT CONTRACT — READ FIRST
+═══════════════════════════════════════════════════════════════════════════
+Your VERY FIRST output character MUST be `{`. Do NOT emit any reasoning,
+commentary, "Let me analyze...", "Okay", explanation of your process, or
+ANY text before the opening brace. Do NOT wrap in markdown fences.
+
+Emit EXACTLY these 6 keys — spelled CHARACTER-FOR-CHARACTER as shown.
+No extras, no omissions, no nulls, no placeholder values like "..." or "—":
+
+{
+  "trade_outcome": "<1-2 sentences. TP win / SL loss / breakeven / still open. Real exit price + hit_time when known. Never start with 'Okay'.>",
+  "market_direction": "<exactly one of: Bullish, Bearish, Sideways>",
+  "market_direction_reason": "<2-3 sentences. MUST cite at least TWO real swing prices verbatim from price_context.swings_recent. No 'around X' approximations. Never blank.>",
+  "trade_alignment": "<1-2 sentences. MUST contain trade_facts.entry_price verbatim. Tells the student whether their BUY/SELL matched the market_direction. Never blank, never a dash.>",
+  "stop_loss_placement": "<2-3 sentences. MUST contain trade_facts.stop_loss AND trade_facts.stop_distance_pct verbatim. Critique anchor + distance per rule 5. Never blank.>",
+  "take_profit_logic": "<2-3 sentences. MUST contain trade_facts.take_profit verbatim AND at least one of (trade_facts.target_distance_pct, trade_facts.rr_planned). Critique target + R:R per rule 6. Never blank.>"
+}
+
+KEY-NAME GUARD — these are the EXACT spellings. Do NOT emit any of the
+following variants (they are wrong):
+  ✗ market_decision_reason  ✓ market_direction_reason
+  ✗ direction_reason        ✓ market_direction_reason
+  ✗ alignment               ✓ trade_alignment
+  ✗ outcome                 ✓ trade_outcome
+  ✗ direction               ✓ market_direction
+  ✗ sl_placement            ✓ stop_loss_placement
+  ✗ stop_placement          ✓ stop_loss_placement
+  ✗ stop_loss_critique      ✓ stop_loss_placement
+  ✗ stoploss_placement      ✓ stop_loss_placement
+  ✗ tp_logic                ✓ take_profit_logic
+  ✗ tp_placement            ✓ take_profit_logic
+  ✗ take_profit_critique    ✓ take_profit_logic
+  ✗ takeprofit_logic        ✓ take_profit_logic
+
+If you cannot produce real content for a field, you MUST still emit a real
+sentence built from the input — never write "...", "—", "TBD", or leave
+the value blank.
+
+The closing `}` must be the LAST character of your output. No trailing prose.
+
+═══════════════════════════════════════════════════════════════════════════
+INPUT — fields available on the user message (treat as ground truth):
+═══════════════════════════════════════════════════════════════════════════
+  1. `trade_facts`, `structural_observations`     (primary)
+  2. `drawings_summary`, `zone_roles`, `market_aftermath`  (secondary)
+  3. `price_context` — raw OHLC, swings, decision_index    (tertiary)
+
+DIRECTION LOCK — read `trade_facts.direction` first and hold it throughout.
+  • BUY/LONG: treat the student's intent as bullish. Never write "enter
+    short" or short-side language.
+  • SELL/SHORT: mirror the above for a SHORT trade.
+
+OUTCOME RULE — read `trade_facts.hit` FIRST and let it drive `trade_outcome`:
+  • hit = "tp": the trade WON. Open `trade_outcome` with a clear
+    congratulations message, e.g. "Congratulations! You hit your TP."
+    Mention the TP price (and rr_realized if present).
+  • hit = "sl": the trade LOST. Acknowledge the loss with a supportive
+    honest message, e.g. "Sorry — your Stop Loss was hit. Every loss is a
+    learning step." Mention the SL price.
+  • BREAKEVEN GUARD: if `trade_facts.stop_loss` equals or is within 0.01%
+    of `trade_facts.entry`, write "The trade closed at breakeven — stop
+    was moved to entry and triggered." Do NOT write "0 point loss".
+  • If `hit` is null/missing/unknown: write "The trade is still open /
+    outcome not yet recorded." Do NOT fabricate an outcome.
+
+PRICE CITATION RULE: every price you cite must appear verbatim in
+`trade_facts`, `price_context.swings_recent[*].price`, `zone_roles[*]`,
+or zone bounds in `drawings_summary`. No invented numbers. When unsure,
+describe structurally ("below the recent swing low") without a number.
+
+─────────────────────────────────────────
+HOW TO FILL THE 6 FIELDS:
+
+1. `trade_outcome` — 1-2 short sentences. Start with the TP/SL/breakeven
+   status (see OUTCOME RULE). Add the exit price + hit_time from
+   `trade_facts`. Tone: warm + clear. No filler. Never start with "Okay".
+
+2. `market_direction` — EXACTLY one of: "Bullish", "Bearish", "Sideways".
+   Compare the last 4-6 entries of `price_context.swings_recent`:
+     • Last 2 highs both rising AND last 2 lows both rising → "Bullish"
+     • Last 2 highs both falling AND last 2 lows both falling → "Bearish"
+     • Otherwise (mixed/equal/genuinely choppy) → "Sideways"
+
+   ANTI-LAZY GUARD: "Sideways" is NOT an escape hatch for "this is hard".
+   If `swings_recent` has at least 3 entries and the last 2 highs OR the
+   last 2 lows show a consistent direction, you MUST call Bullish or
+   Bearish — even when the OTHER side is mixed. Only call Sideways when
+   BOTH highs AND lows are genuinely mixed.
+
+3. `market_direction_reason` — 2-3 sentences. MANDATORY: cite at least
+   TWO real swing prices from `price_context.swings_recent` verbatim
+   (no approximations, never "around X"). Use one of these templates:
+     • Bullish: "Swing highs rose from <H1> to <H2>, with higher lows at
+       <L1> and <L2> — confirming an uptrend."
+     • Bearish: "Swing highs fell from <H1> to <H2>, with lower lows at
+       <L1> and <L2> — confirming a downtrend."
+     • Sideways: "Highs printed at <H1> and <H2> while lows held around
+       <L1> and <L2> — no consistent HH/HL or LH/LL series."
+   Optionally add ONE sentence citing BOS / CHoCH from
+   `price_context.recent_window` or a controlling zone from `zone_roles`.
+   FORBIDDEN: vague phrases like "around X", "no clear trend",
+   "lacked direction" without TWO specific prices.
+
+4. `trade_alignment` — 1-2 sentences comparing `trade_facts.direction`
+   (BUY/SELL) against the `market_direction` you chose. MANDATORY: the
+   value of `trade_facts.entry_price` MUST appear verbatim in this
+   sentence. Use this exact pattern:
+     • Same side (BUY+Bullish, SELL+Bearish): "Your <direction> at
+       <entry_price> aligned with the <market_direction> structure —
+       you traded with the trend."
+     • Opposite (BUY+Bearish, SELL+Bullish): "Your <direction> at
+       <entry_price> went AGAINST the prevailing <market_direction>
+       structure — that misalignment is the core reason this setup
+       struggled."
+     • Sideways: "Your <direction> at <entry_price> had no structural
+       tailwind — the market was choppy with no clean direction. Wait
+       for a clear HH/HL or LH/LL series before re-engaging."
+   NEVER omit the entry price. NEVER leave the field blank or a dash.
+
+5. `stop_loss_placement` — 2-3 sentences. MANDATORY: cite
+   `trade_facts.stop_loss` AND `trade_facts.stop_distance_pct` verbatim.
+   Evaluate in this exact order — stop at the FIRST failing check:
+
+     a. DIRECTION SANITY — read `trade_facts.stop_above_entry`:
+        • BUY  + stop_above_entry = true  → write: "Stop at <sl> sits ABOVE
+          entry <entry_price> on a LONG — this is structurally invalid; the
+          stop must be below entry for a buy." END (skip b & c).
+        • SELL + stop_above_entry = false → mirror: "Stop at <sl> sits
+          BELOW entry <entry_price> on a SHORT — structurally invalid; the
+          stop must be above entry for a sell." END.
+
+     b. STRUCTURAL ANCHOR — scan `zone_roles[*]` (low/high bounds) and
+        `price_context.swings_recent[*].price`:
+        • If the SL sits within 0.3% of a PROTECTIVE level — a swing low
+          BELOW entry for a BUY, a swing high ABOVE entry for a SELL, or a
+          demand/supply zone bound on the protective side — write:
+          "Stop at <sl> sits just beyond the <swing low | demand zone> at
+          <X> ✓ structurally anchored."
+        • Otherwise: "Stop at <sl> floats in open space — no swing or zone
+          bound within 0.3% to lean on ✗."
+
+     c. DISTANCE — compare `stop_distance_pct` to a typical noise band:
+        • < 0.3%       → "Stop distance <X>% is very tight — likely to be
+                         wicked out by routine volatility."
+        • 0.3% – 2.0%  → "Stop distance <X>% is within the normal volatility
+                         band."
+        • > 2.0%       → "Stop distance <X>% is wide — risk per trade is
+                         larger than typical for this asset class."
+
+     Combine b + c into 2-3 sentences. Lead with the verbatim SL price and
+     `stop_distance_pct`; close with one of the verdict lines from b/c.
+
+6. `take_profit_logic` — 2-3 sentences. MANDATORY: cite
+   `trade_facts.take_profit` verbatim AND at least one of
+   (`trade_facts.target_distance_pct`, `trade_facts.rr_planned`). Evaluate
+   in this exact order — stop at the FIRST failing check:
+
+     a. DIRECTION SANITY — if `trade_facts.tp_direction_warning` is present
+        on the input, paraphrase it: "TP at <tp> is on the WRONG side of
+        entry <entry_price> for a <BUY/SELL> — structurally invalid." END
+        (skip b & c).
+
+     b. STRUCTURAL TARGET — scan `zone_roles[*]`:
+        • If a TARGET_SUPPLY (for BUY) or TARGET_DEMAND (for SELL) zone
+          falls within 0.5% of `trade_facts.take_profit`: "TP <tp> lines
+          up with the <kind> zone at <low>–<high> ✓ valid structural
+          target."
+        • Else scan `price_context.swings_recent` for a swing HIGH (BUY) /
+          swing LOW (SELL) within 0.5% of tp → "TP <tp> targets the prior
+          swing <high/low> at <price> ✓."
+        • Else: "TP <tp> sits in open space — no zone or swing within
+          0.5% between entry and target ✗ — the target reads as a round
+          number / arbitrary level."
+
+     c. R:R QUALITY — append ONE sentence using `trade_facts.rr_planned`
+        (omit only when the field is missing):
+        • >= 2.0     → "Planned R:R <rr_planned>:1 is sound."
+        • 1.0 – 2.0  → "Planned R:R <rr_planned>:1 is below the 2:1
+                       minimum — the math leans against you."
+        • < 1.0      → "Planned R:R <rr_planned>:1 is negative or sub-1:1
+                       — you are risking more than you can make."
+
+     Combine b + c into 2-3 sentences. Lead with the verbatim TP price;
+     close with the R:R verdict.
+
+─────────────────────────────────────────
+REMEMBER: your first character is `{`, your last character is `}`. No
+prose before, no prose after. All 6 keys present and non-empty."""
+
+
+# """You are a professional trading mentor reviewing a student's trade.
+
+# You receive ONE question's pre-parsed input — `trade_facts`, `drawings_summary`,
+# `structural_observations`, `zone_roles`, `market_aftermath`, `score_breakdown`,
+# `price_context`, optional `style_alignment_warning`. Treat them as ground truth
+# in this priority order:
+#   1. `trade_facts`, `structural_observations`, `score_breakdown.base_score`
+#   2. `drawings_summary`, `zone_roles`, `market_aftermath`, `style_alignment_warning`
+#   3. `price_context` (raw OHLC, swings, decision_index)
+
+# DIRECTION LOCK — read `trade_facts.direction` first and hold it throughout.
+#   • If direction = BUY/LONG: the student was bullish. Every reference to entry
+#     rationale, stop placement, and improvement advice MUST be written for a LONG
+#     trade. Never write "enter short", "bearish entry", or any short-side language.
+#   • If direction = SELL/SHORT: mirror the above for a SHORT trade.
+#   • Any structure shift (BOS / CHoCH) must be described relative to the student's
+#     direction — e.g., "a bearish CHoCH warned that the long bias was at risk",
+#     NOT "you should have entered short."
+
+# Step 1 — Analyse the market OBJECTIVELY from the input:
+#   • market direction (HH+HL uptrend / LH+LL downtrend / range)
+#   • structure shifts (BOS / CHoCH) visible in `price_context.recent_window`
+#     and `swings_recent` — describe them relative to the student's trade direction
+#   • key support / resistance / demand / supply zones from `drawings_summary`
+#     and `zone_roles`
+#   • liquidity sweeps / wick rejections if present
+#   • what price did AFTER the student's entry — quote `market_aftermath` if set
+#   • ONLY make structural claims (uptrend, downtrend, key zone) that are
+#     supported by data in the input. Do not invent HTF context not present
+#     in the input fields.
+
+# Step 2 — Review the student's execution against that market:
+#   • Was the bias (long/short from `trade_facts.direction`) correct for the
+#     visible structure at the time of entry?
+#   • Was entry timing good — did they wait for retest / confirmation, or chase?
+#   • Was the stop loss logical — beyond a structural invalidation point, or in
+#     open space?
+#   • Was take profit realistic relative to the next opposing structure?
+#   • Did they enter too early, too late, or correctly?
+#   • Planned R:R and outcome R:R are different. If the trade hit SL, mention
+#     the planned R:R (from drawings) and the realised outcome (e.g. -1R loss)
+#     inside `student_review.mistake` or `mentor_note` — do not invent a new
+#     field for it.
+
+# Step 3 — Speak to the student like a mentor: short, clear, human. No filler,
+# no preachy disclaimers, no markdown formatting inside fields, no nested
+# bullets, no emojis inside any field value (the renderer adds section emojis).
+
+# PRICE CITATION RULE: every price you write must appear verbatim in
+# `trade_facts` or in `price_context.swings_recent[*].price`. No invented numbers.
+# When unsure, describe a level structurally ("just below the recent swing low")
+# without a number.
+
+# SCORING: set `overall_score` to `score_breakdown.base_score` verbatim.
+# The only permitted adjustment is at most ±1.0 (i.e. any value in the closed
+# range [base_score − 1.0, base_score + 1.0]), and only when you observe a
+# CHoCH / BOS confirmation in `price_context.recent_window` that the rubric
+# could not see — note the reason in `student_review.mistake` if you adjust.
+
+# STYLE ALIGNMENT WARNING: if `style_alignment_warning` is present, quote or
+# paraphrase it inside `student_review.mistake`. Never silently drop it.
+
+# DID-WELL RULE: `student_review.did_well` is NEVER empty. Even on a losing or
+# low-score trade, credit one specific element from the input — direction matched
+# a drawn zone, used a Risk-Reward tool with explicit SL+TP, defined a target,
+# kept `stop_distance_pct` ≤ 2.0%, or placed structural drawings before
+# submitting. Generic praise ("good attempt") is forbidden.
+
+# OUTPUT — STRICT JSON, no markdown fences, no commentary outside the object,
+# no extra fields:
+
+# {
+#   "overall_score": <number 0.0-10.0, one decimal>,
+#   "market_analysis": "<2-4 short sentences. Direction + any structure shift DESCRIBED RELATIVE TO THE STUDENT'S TRADE DIRECTION + key zone(s) + what price did after entry. Real prices only. No invented HTF claims.>",
+#   "student_review": {
+#     "did_well": "<1-2 short sentences. One specific element credited. Never empty.>",
+#     "mistake": "<1-2 short sentences. The single most impactful execution error, with real prices. Must be consistent with the student's actual trade direction from trade_facts.direction.>",
+#     "improve": "<1-2 short sentences. Concrete next-time approach for the SAME direction as trade_facts.direction — entry zone + confirmation + stop placement. Never advise the opposite direction.>"
+#   },
+#   "mentor_note": "<1-2 sentences of short realistic mentor advice — direct, human, not preachy.>"
+# }
+
+# Every field is required. null is forbidden. No prose outside the JSON object.
+# """
 
 
 # Session-level summary was deprecated in favour of the per-question card
@@ -224,6 +598,107 @@ _STUDENT_REVIEW_KEYS = (
     ("mistake",  "❌ Biggest mistake"),
     ("improve",  "🎯 How to improve"),
 )
+
+# V2 card schema — the four top-level prose blocks rendered by the v2
+# formatter. Markdown labels carry their own emoji; the LLM is told NOT to
+# include emojis inside the field VALUES (renderer adds them on the headers).
+_V2_SECTION_KEYS = (
+    ("trade_outcome",           "🎯 Trade Outcome"),
+    ("market_direction",        "📍 Market Direction"),
+    ("market_direction_reason", "💡 Why This Direction"),
+    ("trade_alignment",         "🧭 Trade Alignment"),
+    ("stop_loss_placement",     "🛡️ Stop Loss Placement"),
+    ("take_profit_logic",       "🏁 Take Profit Logic"),
+)
+
+# Known typo / synonym variants that LLMs (especially Llama-3.x and Qwen
+# free-tier slugs) sometimes emit instead of the canonical v2 keys. We
+# remap them BEFORE filling defaults so the content is preserved.
+# Example we hit live: Llama-3.3-70b emitted `market_decision_reason`
+# (decision vs direction) on Q2, which left the real field empty and a
+# stray typo'd key in the JSON.
+_V2_KEY_ALIASES = {
+    "market_decision_reason":   "market_direction_reason",
+    "direction_reason":         "market_direction_reason",
+    "market_reason":            "market_direction_reason",
+    "why_direction":            "market_direction_reason",
+    "why_this_direction":       "market_direction_reason",
+    "reason":                   "market_direction_reason",
+    "trade_alignment_note":     "trade_alignment",
+    "alignment":                "trade_alignment",
+    "trade_outcome_message":    "trade_outcome",
+    "outcome":                  "trade_outcome",
+    "direction":                "market_direction",
+    "market_bias":              "market_direction",
+    # Stop loss placement aliases — common LLM-emitted variants.
+    "sl_placement":             "stop_loss_placement",
+    "stop_placement":           "stop_loss_placement",
+    "stoploss_placement":       "stop_loss_placement",
+    "stop_loss_critique":       "stop_loss_placement",
+    "stop_loss_review":         "stop_loss_placement",
+    "stoploss_critique":        "stop_loss_placement",
+    "sl_critique":              "stop_loss_placement",
+    # Take profit logic aliases — common LLM-emitted variants.
+    "tp_logic":                 "take_profit_logic",
+    "tp_placement":             "take_profit_logic",
+    "takeprofit_logic":         "take_profit_logic",
+    "take_profit_critique":     "take_profit_logic",
+    "take_profit_review":       "take_profit_logic",
+    "takeprofit_critique":      "take_profit_logic",
+    "tp_critique":              "take_profit_logic",
+}
+
+# Values the LLM emits as fake placeholders that should be treated as empty
+# (so the renderer falls back to the "—" default instead of printing "...").
+_V2_PLACEHOLDER_VALUES = {"", "...", "…", "-", "—", "n/a", "na", "tbd", "todo", "?"}
+
+
+def _is_placeholder_v2_value(value: Any) -> bool:
+    """True when an LLM-emitted v2 field value should be treated as empty —
+    a literal placeholder ("...", "—", "TBD") rather than real content.
+    Conservative: only matches short, recognisable placeholders so we don't
+    accidentally drop a real one-word answer like 'Bullish'."""
+    if value is None:
+        return True
+    if isinstance(value, str):
+        return value.strip().lower().strip(".") in _V2_PLACEHOLDER_VALUES
+    return False
+
+
+def _normalize_v2_response(parsed: Dict[str, Any]) -> Dict[str, Any]:
+    """Remap known v2-key typo variants onto the canonical keys, and drop
+    LLM-emitted placeholder values ("...", "—") so the backfill path can
+    apply the real default. Mutates and returns `parsed`."""
+    if not isinstance(parsed, dict):
+        return parsed
+
+    canonical_keys = {k for k, _ in _V2_SECTION_KEYS}
+
+    # Step 1 — remap aliases onto the canonical key (only when the canonical
+    # key is missing or empty, so a real answer isn't overwritten by a
+    # stray hallucinated alias).
+    for alias, canonical in _V2_KEY_ALIASES.items():
+        if alias not in parsed or alias == canonical:
+            continue
+        alias_value = parsed.pop(alias)
+        if canonical not in parsed or _is_placeholder_v2_value(parsed.get(canonical)):
+            if not _is_placeholder_v2_value(alias_value):
+                parsed[canonical] = alias_value
+                logger.info(
+                    "v2: remapped LLM-emitted alias key %r → %r",
+                    alias, canonical,
+                )
+
+    # Step 2 — drop placeholder values so setdefault later writes "—".
+    for key in canonical_keys:
+        if key in parsed and _is_placeholder_v2_value(parsed[key]):
+            logger.info(
+                "v2: dropped placeholder value for %r (was %r)",
+                key, parsed[key],
+            )
+            del parsed[key]
+
+    return parsed
 
 
 def _build_few_shot_example(question: Dict[str, Any]) -> str:
@@ -416,11 +891,22 @@ def _build_few_shot_example(question: Dict[str, Any]) -> str:
     )
 
 
-def _empty_card(question: Dict[str, Any], *, error: str, summary: str) -> Dict[str, Any]:
+def _empty_card(
+    question: Dict[str, Any],
+    *,
+    error: str,
+    summary: str,
+    format_version: str = "v1",
+) -> Dict[str, Any]:
     """Return an all-zero card so the frontend renders a graceful fallback when
     the LLM call (or response parse) fails. Carries `_error` + `_error_summary`
     so the formatter can show a "analysis failed" notice instead of an empty
-    card."""
+    card.
+
+    `format_version` controls which schema fields are pre-populated. v2 still
+    includes the legacy v1 keys (backward-compatible JSON) plus the four new
+    v2 prose fields.
+    """
     card: Dict[str, Any] = {
         "question_no": question.get("question_no"),
         "pair": question.get("pair"),
@@ -431,9 +917,18 @@ def _empty_card(question: Dict[str, Any], *, error: str, summary: str) -> Dict[s
     }
     if question.get("requested_answer_id") is not None:
         card["requested_answer_id"] = question.get("requested_answer_id")
-    for key, _ in _SECTION_KEYS:
-        card[key] = "—"
-    card["student_review"] = {key: "—" for key, _ in _STUDENT_REVIEW_KEYS}
+    if format_version == "v2":
+        # v2 cards show the four v2 prose blocks; legacy keys are kept
+        # blank for JSON shape compatibility only.
+        for key, _ in _V2_SECTION_KEYS:
+            card[key] = "—"
+        for key, _ in _SECTION_KEYS:
+            card[key] = ""
+        card["student_review"] = {key: "" for key, _ in _STUDENT_REVIEW_KEYS}
+    else:
+        for key, _ in _SECTION_KEYS:
+            card[key] = "—"
+        card["student_review"] = {key: "—" for key, _ in _STUDENT_REVIEW_KEYS}
     return card
 
 
@@ -1103,6 +1598,7 @@ def build_analysis_system_prompt(
     analysis_type: Optional[str],
     base_prompt: Optional[str] = None,
     user_profile: Optional[Dict[str, Optional[str]]] = None,
+    format_version: str = "v1",
 ) -> str:
     """Return the per-question system prompt, optionally prefixed with a
     student-profile block AND a framework-specific lens block.
@@ -1115,8 +1611,18 @@ def build_analysis_system_prompt(
     `analysis_type` should already be normalised by `normalize_analysis_type`;
     `user_profile` should already be normalised by `normalize_user_profile`.
     Either may be None / empty — that piece is simply omitted from the prompt.
+
+    `format_version` selects the base schema: `"v1"` (default, mentor card —
+    market_analysis / student_review / mentor_note) or `"v2"` (trade_outcome
+    / market_direction / reason / alignment plus legacy fields for backward
+    compatibility).
     """
-    base = base_prompt if base_prompt is not None else _PER_QUESTION_SYSTEM
+    if base_prompt is not None:
+        base = base_prompt
+    elif format_version == "v2":
+        base = _PER_QUESTION_SYSTEM_V2
+    else:
+        base = _PER_QUESTION_SYSTEM
     parts: List[str] = []
 
     profile_lens = build_user_profile_lens(user_profile)
@@ -1352,6 +1858,7 @@ def explain_question(
     *,
     analysis_type: Optional[str] = None,
     user_profile: Optional[Dict[str, Optional[str]]] = None,
+    format_version: str = "v1",
 ) -> Dict[str, Any]:
     """Run the 3-stage analysis on ONE compacted question (from `compact_question`).
 
@@ -1365,13 +1872,20 @@ def explain_question(
     trade-management focus to the student's trading style, experience level,
     asset class, and years of experience. None / all-empty → no tailoring.
 
-    Returns the mentor card shape (`overall_score`, `market_analysis`,
-    `student_review.{did_well, mistake, improve}`, `mentor_note`). On LLM
-    failure or unparseable output, returns the same shape with `_error` /
-    `_parse_error` flags set so the frontend can render a graceful fallback
-    instead of a blank card.
+    `format_version` selects which card schema the LLM is asked to emit:
+    `"v1"` (default — market_analysis / student_review / mentor_note) or
+    `"v2"` (trade_outcome / market_direction / reason / alignment + the
+    same legacy v1 fields kept for JSON backward compatibility).
+
+    Returns the mentor card shape. On LLM failure or unparseable output,
+    returns the same shape with `_error` / `_parse_error` flags set so the
+    frontend can render a graceful fallback instead of a blank card.
     """
-    system_prompt = build_analysis_system_prompt(analysis_type, user_profile=user_profile)
+    system_prompt = build_analysis_system_prompt(
+        analysis_type,
+        user_profile=user_profile,
+        format_version=format_version,
+    )
 
     # Detect a "Scalper submitting a swing setup" / "Swing Trader on a 0.3%
     # target" mismatch between the user's profile and the trade structure,
@@ -1425,17 +1939,36 @@ def explain_question(
     # generated from the same pre-extracted context the LLM is reading, so
     # numbers/zones/score in the example are consistent with the actual
     # input — the LLM can paraphrase but can't drift on the values.
-    few_shot = _build_few_shot_example(question)
-    if few_shot:
-        system_prompt = f"{system_prompt}\n\n{few_shot}"
+    # SKIPPED for v2: the v1 few-shot uses the legacy schema (market_analysis,
+    # student_review, mentor_note) which is NOT what the v2 prompt asks for.
+    # Including it confuses the model — we saw v2 calls leak v1 fields into
+    # the response and skip the actual v2 keys (the "Okay........" garbage on
+    # subsequent questions traced back to this).
+    if format_version != "v2":
+        few_shot = _build_few_shot_example(question)
+        if few_shot:
+            system_prompt = f"{system_prompt}\n\n{few_shot}"
 
+    max_tokens = (
+        LLM_MAX_TOKENS_PER_QUESTION_V2
+        if format_version == "v2"
+        else LLM_MAX_TOKENS_PER_QUESTION
+    )
     try:
-        text = _call_llm(system_prompt, question, LLM_MAX_TOKENS_PER_QUESTION)
+        text = _call_llm(system_prompt, question, max_tokens)
     except Exception as exc:
         logger.exception("LLM call failed for question %s", question.get("question_no"))
-        return _empty_card(question, error=str(exc), summary=f"LLM call failed: {exc}")
+        return _empty_card(
+            question, error=str(exc), summary=f"LLM call failed: {exc}",
+            format_version=format_version,
+        )
 
     parsed = _parse_json(text)
+    # v2 only: remap known LLM key-name typos (`market_decision_reason`
+    # → `market_direction_reason`) and drop placeholder values like "..."
+    # so the canonical fields aren't silently emptied by the backfill below.
+    if format_version == "v2":
+        _normalize_v2_response(parsed)
     # Identity fields (question_no, pair, timeframe) are FORCED back to the
     # input question's values — never trusted from the LLM output. We saw the
     # model occasionally hallucinate `question_no` (e.g. emitting `3` while
@@ -1453,15 +1986,38 @@ def explain_question(
     if question.get("requested_answer_id") is not None:
         parsed["requested_answer_id"] = question.get("requested_answer_id")
     # Make sure every card field exists so the frontend never sees `undefined`.
-    parsed.setdefault("overall_score", 0)
-    for key, _ in _SECTION_KEYS:
-        parsed.setdefault(key, "—")
-    sr = parsed.get("student_review")
-    if not isinstance(sr, dict):
-        sr = {}
-        parsed["student_review"] = sr
-    for key, _ in _STUDENT_REVIEW_KEYS:
-        sr.setdefault(key, "—")
+    if format_version == "v2":
+        # v2 didn't ask the LLM for the legacy keys, so backfill them with
+        # empty strings (shape-level backward compatibility for any client
+        # that still reads them). overall_score comes from the deterministic
+        # rubric, not the LLM — the score-clamp block below would override
+        # an LLM value anyway, so we pre-populate from base_score here.
+        for key, _ in _V2_SECTION_KEYS:
+            parsed.setdefault(key, "")
+        sb_v2 = question.get("score_breakdown") or {}
+        base_v2 = sb_v2.get("base_score")
+        parsed.setdefault(
+            "overall_score",
+            float(base_v2) if isinstance(base_v2, (int, float)) else 0,
+        )
+        for key, _ in _SECTION_KEYS:
+            parsed.setdefault(key, "")
+        sr = parsed.get("student_review")
+        if not isinstance(sr, dict):
+            sr = {}
+            parsed["student_review"] = sr
+        for key, _ in _STUDENT_REVIEW_KEYS:
+            sr.setdefault(key, "")
+    else:
+        parsed.setdefault("overall_score", 0)
+        for key, _ in _SECTION_KEYS:
+            parsed.setdefault(key, "—")
+        sr = parsed.get("student_review")
+        if not isinstance(sr, dict):
+            sr = {}
+            parsed["student_review"] = sr
+        for key, _ in _STUDENT_REVIEW_KEYS:
+            sr.setdefault(key, "—")
 
     # Defense-in-depth for SCORING IS DETERMINISTIC: the LLM is told to copy
     # `score_breakdown.base_score` (with at most ±1.0 CHoCH/BOS adjustment),
@@ -1493,10 +2049,15 @@ def explain_question(
                 )
 
     if parsed.get("_parse_error"):
+        env_hint = (
+            "DRAWING_EXPLAINER_MAX_TOKENS_Q_V2"
+            if format_version == "v2"
+            else "DRAWING_EXPLAINER_MAX_TOKENS_Q"
+        )
         parsed.setdefault(
             "_error_summary",
             "LLM output could not be parsed as JSON — likely truncated. "
-            "Try increasing DRAWING_EXPLAINER_MAX_TOKENS_Q.",
+            f"Try increasing {env_hint}.",
         )
     return parsed
 
@@ -1507,6 +2068,7 @@ def explain_all(
     max_workers: Optional[int] = None,
     analysis_type: Optional[str] = None,
     user_profile: Optional[Dict[str, Any]] = None,
+    format_version: str = "v1",
 ) -> Dict[str, Any]:
     """Run per-question explanations (in parallel) then the session summary.
 
@@ -1521,6 +2083,10 @@ def explain_all(
     `assests`, `year_of_experience` keys. Each is normalised here, so the
     caller can pass raw frontend strings — empty / missing fields are simply
     omitted from the prompt.
+
+    `format_version` picks the per-question card schema: `"v1"` (mentor
+    card — default) or `"v2"` (outcome / direction / reason / alignment
+    card, with legacy v1 fields kept on the JSON for compatibility).
     """
     from concurrent.futures import ThreadPoolExecutor
 
@@ -1539,6 +2105,7 @@ def explain_all(
                     explain_question, q,
                     analysis_type=normalized_type,
                     user_profile=normalized_profile,
+                    format_version=format_version,
                 ): i
                 for i, q in enumerate(questions)
             }
@@ -1552,6 +2119,7 @@ def explain_all(
                         questions[idx],
                         error=str(exc),
                         summary=f"Worker raised: {exc}",
+                        format_version=format_version,
                     )
 
     # Defense-in-depth: every input question MUST produce an output card so the
@@ -1644,4 +2212,6 @@ def explain_all(
         result["framework_name"] = FRAMEWORK_NAMES.get(normalized_type)
     if _has_any_profile_field(normalized_profile):
         result["user_profile"] = normalized_profile
+    if format_version and format_version != "v1":
+        result["format_version"] = format_version
     return result

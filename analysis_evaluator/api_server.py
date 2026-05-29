@@ -38,7 +38,7 @@ def health() -> dict:
     return {"status": "ok"}
 
 
-@app.post("/debug/drawings")
+@app.post("/api/v1/drawings")
 def debug_drawings(request: UpstreamAnalyzeRequest) -> dict:
     """Returns the raw LMS drawings response — use this when /analyze fails with
     'Drawings payload missing required metadata' to inspect the actual shape."""

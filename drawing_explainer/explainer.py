@@ -24,7 +24,12 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 from .api_client import DEFAULT_BASE_URL, fetch_drawing_session, fetch_single_result
 from .candle_fetcher import fetch_candles, isodate_to_ymd, market_for
 from .drawing_extractor import compact_session
-from .formatter import format_question, format_session
+from .formatter import (
+    format_question,
+    format_question_v2,
+    format_session,
+    format_session_v2,
+)
 from .llm_explainer import explain_all
 from .price_context import build_price_context
 
@@ -36,7 +41,7 @@ logger = logging.getLogger(__name__)
 CANDLE_FETCH_WORKERS = 5
 
 
-def _attach_explanations(result: Dict[str, Any]) -> Dict[str, Any]:
+def _attach_explanations(result: Dict[str, Any], *, format_version: str = "v1") -> Dict[str, Any]:
     """Add ready-to-render markdown blobs so the frontend can drop them
     straight into a markdown component:
 
@@ -49,12 +54,27 @@ def _attach_explanations(result: Dict[str, Any]) -> Dict[str, Any]:
     the rendering layer that derives ordering from array position instead).
     Array order already matches `question_no` because `explain_all` sorted
     by it, so removing the key is information-preserving.
+
+    `format_version` picks the renderer: `"v1"` (default — mentor card) or
+    `"v2"` (the four-section student-facing card).
     """
-    for q in result.get("questions") or []:
+    if format_version == "v2":
+        q_renderer = format_question_v2
+        s_renderer = format_session_v2
+    else:
+        q_renderer = format_question
+        s_renderer = format_session
+
+    # Use the array index (1-based) as the user-facing "Trade N" label, not
+    # the upstream question_no — the LMS's question_no is the chapter-wide
+    # question id (e.g. 44 for the 44th question in chapter 843) which reads
+    # weirdly when the user is only looking at one or two trades.
+    questions = result.get("questions") or []
+    for idx, q in enumerate(questions, start=1):
         if isinstance(q, dict):
-            q["explanation"] = format_question(q)
-    result["explanation"] = format_session(result)
-    for q in result.get("questions") or []:
+            q["explanation"] = q_renderer(q, trade_no=idx)
+    result["explanation"] = s_renderer(result)
+    for q in questions:
         if isinstance(q, dict):
             q.pop("question_no", None)
     return result
@@ -273,6 +293,7 @@ def explain_from_session(
     fetch_candles_for_grading: bool = True,
     analysis_type: Optional[str] = None,
     user_profile: Optional[Dict[str, Any]] = None,
+    format_version: str = "v1",
 ) -> Dict[str, Any]:
     """Run the explainer against an already-loaded session JSON.
 
@@ -331,8 +352,9 @@ def explain_from_session(
         max_workers=max_workers,
         analysis_type=analysis_type,
         user_profile=user_profile,
+        format_version=format_version,
     )
-    return _attach_explanations(result)
+    return _attach_explanations(result, format_version=format_version)
 
 
 def explain_from_api(
@@ -352,6 +374,7 @@ def explain_from_api(
     fetch_candles_for_grading: bool = True,
     analysis_type: Optional[str] = None,
     user_profile: Optional[Dict[str, Any]] = None,
+    format_version: str = "v1",
 ) -> Dict[str, Any]:
     """Fetch the session from the LMS endpoint, also fetch candles per
     question, then explain everything.
@@ -426,6 +449,7 @@ def explain_from_api(
         fetch_candles_for_grading=fetch_candles_for_grading,
         analysis_type=analysis_type,
         user_profile=user_profile,
+        format_version=format_version,
     )
 
 
@@ -732,6 +756,7 @@ def explain_from_multiple_answers(
     fetch_candles_for_grading: bool = True,
     analysis_type: Optional[str] = None,
     user_profile: Optional[Dict[str, Any]] = None,
+    format_version: str = "v1",
 ) -> Dict[str, Any]:
     """Fetch MULTIPLE trades via `/api/v1/learning/single-result/` in parallel,
     merge them into a single session, and run the explainer pipeline once.
@@ -819,6 +844,7 @@ def explain_from_multiple_answers(
         fetch_candles_for_grading=fetch_candles_for_grading,
         analysis_type=analysis_type,
         user_profile=user_profile,
+        format_version=format_version,
     )
     if fetch_errors:
         result["fetch_errors"] = fetch_errors
@@ -835,6 +861,7 @@ def explain_from_single_answer(
     fetch_candles_for_grading: bool = True,
     analysis_type: Optional[str] = None,
     user_profile: Optional[Dict[str, Any]] = None,
+    format_version: str = "v1",
 ) -> Dict[str, Any]:
     """Fetch ONE trade via `/api/v1/learning/single-result/` and run the
     same explainer pipeline against just that trade."""
@@ -855,4 +882,5 @@ def explain_from_single_answer(
         fetch_candles_for_grading=fetch_candles_for_grading,
         analysis_type=analysis_type,
         user_profile=user_profile,
+        format_version=format_version,
     )

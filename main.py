@@ -6,11 +6,11 @@ Run from the project root:
 
 Mounted services (each keeps its original URL path — no frontend changes):
 
-    drawing_explainer   POST /api/explain
-                        POST /api/explain-from-session
+    drawing_explainer   POST /api/v1/explain
+                        POST /api/v1/explain-from-session
 
     analysis_evaluator  POST /analyze
-                        POST /debug/drawings
+                        POST /api/v1/drawings
 
     chat_drawing        GET  /api/v1/drawing/chat/examples
                         GET  /api/v1/drawing/chat/test
@@ -189,7 +189,7 @@ if __name__ == "__main__":
     import uvicorn
 
     host = os.getenv("MAIN_API_HOST", "0.0.0.0")
-    port = int(os.getenv("MAIN_API_PORT", "5002"))
+    port = int(os.getenv("MAIN_API_PORT", "5000"))
     reload_flag = os.getenv("MAIN_API_RELOAD", "0") == "1"
 
     print("=" * 70)
@@ -201,4 +201,4 @@ if __name__ == "__main__":
         print(f"  • {svc['name']}: {len(_MERGED_BY_SERVICE.get(svc['name'], []))} routes")
     print("=" * 70)
 
-    uvicorn.run("main_api:app", host=host, port=port, reload=reload_flag)
+    uvicorn.run("main:app", host=host, port=port, reload=reload_flag)

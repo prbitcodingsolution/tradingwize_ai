@@ -26,11 +26,25 @@ class StockSymbolResolver:
         
     def _search_with_tavily(self, query: str) -> tuple:
         """
-        Search using Tavily API
-        
+        Search for a company's ticker symbol.
+
+        PRIMARY: free DuckDuckGo search (no API key). FALLBACK: Tavily (paid).
         Returns:
             (results_list, answer_string)
         """
+        resolver_domains = ["nseindia.com", "bseindia.com", "screener.in", "moneycontrol.com"]
+
+        # Try free DuckDuckGo search first
+        free_disabled = os.getenv("FREE_SEARCH_ENABLED", "true").strip().lower() in ("false", "0", "no")
+        if not free_disabled:
+            try:
+                from utils.free_search import ddg_search
+                free_results = ddg_search(query, domains=resolver_domains, max_results=5)
+                if free_results:
+                    return free_results, ''
+            except Exception as e:
+                print(f"Free search error ({e}); falling back to Tavily")
+
         try:
             url = "https://api.tavily.com/search"
             headers = {"Content-Type": "application/json; charset=utf-8"}
