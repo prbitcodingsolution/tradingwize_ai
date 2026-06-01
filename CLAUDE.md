@@ -26,7 +26,7 @@ python -m drawing_instruction.drawing_generator SYMBOL TIMEFRAME PERIOD
 
 ### Core Agent Pipeline
 
-- **`agent1.py`** — Main pydantic-ai `Agent` definition with system prompt, conversation state (`ConversationState` dataclass), and all tool registrations. Uses `ToolResponse` wrapper for all tool outputs. Orchestrates stock validation, data gathering, analysis, and report generation.
+- **`agent.py`** — Main pydantic-ai `Agent` definition with system prompt, conversation state (`ConversationState` dataclass), and all tool registrations. Uses `ToolResponse` wrapper for all tool outputs. Orchestrates stock validation, data gathering, analysis, and report generation.
 - **`tools.py`** — `StockTools` class with all stock analysis tools: yfinance data fetching, Tavily web search, screener.in scraping, financial metrics, SWOT analysis, news gathering, PDF summary generation, PPT creation, and LLM-powered analysis via OpenAI client.
 - **`app_advanced.py`** — Streamlit frontend (~295K lines). Handles chat UI, message history, chart rendering (Plotly), drawing generator integration, MCP scanner panel, and response formatting.
 - **`models.py`** — Pydantic models for all data structures: `StockValidation`, `CompanyData`, `FinancialData`, `MarketData`, `SWOTAnalysis`, `CompanyReport`, `ScenarioAnalysis`, `Summary`.
@@ -59,8 +59,7 @@ Self-contained module for generating TradingView-compatible drawing instructions
 - `stock_news_analyzer.py` — News analysis pipeline
 - `sentiment_analyzer_adanos.py` — Sentiment analysis
 - `reddit_sentiment.py` — Reddit sentiment analysis
-- `chart_visualizer.py` — Plotly chart generation
-- `data_fetcher.py` / `data_validator.py` — Data pipeline utilities
+- `data_validator.py` — Data validation utilities
 - `bulk_stock_selector.py` — Batch stock selection
 - `stock_symbol_resolver.py` — Symbol resolution (NSE/BSE)
 

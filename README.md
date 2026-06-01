@@ -24,7 +24,7 @@ An intelligent stock analysis platform built with **pydantic-ai** and **Streamli
   - [Drawing Generator](#7-drawing-generator)
   - [System Info](#8-system-info)
 - [Core Modules](#core-modules)
-  - [Agent Pipeline](#agent-pipeline-agent1py--toolspy)
+  - [Agent Pipeline](#agent-pipeline-agentpy--toolspy)
   - [Drawing Instruction Module](#drawing-instruction-module)
   - [Utilities](#utilities)
   - [Database](#database)
@@ -73,7 +73,7 @@ An intelligent stock analysis platform built with **pydantic-ai** and **Streamli
         ▼              ▼                 ▼
 ┌──────────────┐ ┌───────────┐  ┌──────────────────┐
 │  Agent       │ │ Adanos    │  │ Playwright        │
-│  (agent1.py) │ │ Sentiment │  │ Scraper           │
+│  (agent.py) │ │ Sentiment │  │ Scraper           │
 │              │ │ API       │  │ (subprocess)      │
 │  Tools:      │ └───────────┘  └──────────────────┘
 │  - yfinance  │
@@ -116,7 +116,7 @@ User Input → Agent (pydantic-ai) → Tool Selection → Tool Execution → Res
 trader_agent_17_03/
 │
 ├── app_advanced.py              # Streamlit frontend (main entry point)
-├── agent1.py                    # pydantic-ai Agent + all tool definitions
+├── agent.py                    # pydantic-ai Agent + all tool definitions
 ├── tools.py                     # StockTools class (data fetching, analysis)
 ├── models.py                    # Pydantic data models (CompanyData, etc.)
 │
@@ -128,8 +128,6 @@ trader_agent_17_03/
 │   ├── stock_news_analyzer.py   # Tavily news search + LLM analysis
 │   ├── sentiment_analyzer_adanos.py  # Multi-source sentiment (News/Yahoo/Twitter/Reddit)
 │   ├── reddit_sentiment.py      # Reddit sentiment analysis
-│   ├── chart_visualizer.py      # Plotly chart generation
-│   ├── data_fetcher.py          # yfinance data pipeline
 │   ├── data_validator.py        # Data validation utilities
 │   ├── bulk_stock_selector.py   # Batch stock analysis
 │   ├── stock_symbol_resolver.py # Tavily-based symbol resolution
@@ -333,9 +331,9 @@ System diagnostics:
 
 ## Core Modules
 
-### Agent Pipeline (`agent1.py` + `tools.py`)
+### Agent Pipeline (`agent.py` + `tools.py`)
 
-**`agent1.py`** — The brain of the system:
+**`agent.py`** — The brain of the system:
 - Defines a `pydantic-ai` `Agent` with a comprehensive system prompt
 - Manages `ConversationState` (chat history, current stock, analysis state)
 - Registers ~15 tools the agent can call
@@ -397,7 +395,6 @@ GET  /api/trade-ideas/<SYM> # TradingView trade ideas
 | `screener_scraper.py` | Scrapes financial ratios and data from screener.in. |
 | `stock_symbol_resolver.py` | Resolves company names to NSE/BSE tickers via Tavily + yfinance. |
 | `bulk_stock_selector.py` | Batch analysis with filtering and comparison. |
-| `chart_visualizer.py` | Plotly chart generation for the Data Dashboard. |
 
 ### Database
 
@@ -482,7 +479,7 @@ CompanyData (root model)
 
 ## Corporate Actions Handling
 
-The system includes a `MERGED_STOCKS` registry in `agent1.py` that handles Indian stock market mergers and delistings:
+The system includes a `MERGED_STOCKS` registry in `agent.py` that handles Indian stock market mergers and delistings:
 
 | Merged Entity | Successor | Date |
 |---------------|-----------|------|
@@ -498,7 +495,7 @@ The system includes a `MERGED_STOCKS` registry in `agent1.py` that handles India
 
 **Behavior**: If a user searches for a merged stock, the system automatically redirects to the successor with an explanatory note. Delisted stocks with no successor show an error message.
 
-To add new mergers, update the `MERGED_STOCKS` dict and `MERGED_NAME_ALIASES` in `agent1.py`.
+To add new mergers, update the `MERGED_STOCKS` dict and `MERGED_NAME_ALIASES` in `agent.py`.
 
 ---
 

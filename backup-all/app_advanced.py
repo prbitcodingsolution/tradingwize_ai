@@ -3,7 +3,7 @@
 # ngrok config add-authtoken 36bmLDf1FVuILZCpcmXzY6x9TjC_3d1YjRnaX4wD2eFZrwH7f
 
 import streamlit as st
-from agent1 import agent, ConversationState, ToolResponse
+from agent import agent, ConversationState, ToolResponse
 from datetime import datetime
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
@@ -16,7 +16,7 @@ import re
 import os
 import time
 from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart, UserPromptPart, SystemPromptPart
-from agent1 import agent_system_prompt
+from agent import agent_system_prompt
 
 def fix_response_formatting(response: str) -> str:
     """

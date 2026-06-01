@@ -2,7 +2,7 @@
 """
 FinRobot Chat Agent — standalone chat interface for the FinRobot pipeline.
 Handles user messages, runs the three-agent pipeline, and returns formatted results.
-Does NOT depend on agent1.py or pydantic-ai.
+Does NOT depend on agent.py or pydantic-ai.
 
 Data source policy (per client, to reduce API/Tavily cost)
 ───────────────────────────────────────────────────────────

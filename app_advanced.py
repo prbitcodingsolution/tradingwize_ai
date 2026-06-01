@@ -4,7 +4,7 @@
 
 import streamlit as st
 import streamlit.components.v1 as components
-from agent1 import agent, ConversationState, ToolResponse, agent_system_prompt
+from agent import agent, ConversationState, ToolResponse, agent_system_prompt
 from datetime import datetime
 import plotly.graph_objects as go
 import plotly.express as px
@@ -8385,11 +8385,96 @@ elif view_option == "🖊️ Drawing Generator":
             """)
 
 elif view_option == "⚙️ System Info":
-    # System Info
+    # System Info — values are read LIVE from config/env at render time so the
+    # page can never drift out of sync with the real setup. Secret values are
+    # never shown: only presence (configured / not) and counts.
     bx_header("System Information", "bx-cog")
-    st.info("**Pydantic AI Agent**: Using Google Gemini with 4-key rotation")
-    st.info("**Tools**: Stock validation, Q&A, scenario analysis, summaries")
-    st.info("**Data Sources**: Yahoo Finance + Tavily web search (screener.in only)")
+
+    def _env(name: str) -> str:
+        return (os.getenv(name) or "").strip()
+
+    def _present(*names: str) -> bool:
+        return any(_env(n) for n in names)
+
+    def _key_count(prefix: str, start: int, end: int) -> int:
+        names = [prefix] + [f"{prefix}_{i}" for i in range(start, end + 1)]
+        return sum(1 for n in names if _env(n))
+
+    openrouter_keys = _key_count("OPENROUTER_API_KEY", 2, 10)
+    google_keys = _key_count("GOOGLE_API_KEY", 1, 4)
+    base_url = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
+    try:
+        from utils.model_config import get_model, MAX_CONCURRENT_LLM_CALLS
+        primary_model = getattr(get_model(), "model_name", "openai/gpt-oss-120b")
+        max_conc = str(MAX_CONCURRENT_LLM_CALLS)
+    except Exception:
+        primary_model, max_conc = "openai/gpt-oss-120b", "—"
+
+    # ── AI Engine ──
+    bx_header("AI Engine", "bx-chip", level=4)
+    e1, e2, e3, e4 = st.columns(4)
+    e1.metric("LLM Provider", "OpenRouter")
+    e2.metric("Primary Model", primary_model)
+    e3.metric("Key Rotation", f"{openrouter_keys} key(s)")
+    e4.metric("Max Concurrent", max_conc)
+    st.caption(f"Endpoint: {base_url}")
+
+    # ── Agent Capabilities (the 9 registered pydantic-ai tools) ──
+    bx_header("Agent Capabilities", "bx-wrench", level=4)
+    tools = [
+        "Stock validation & resolution",
+        "Fundamental analysis (full report)",
+        "Trader Q&A",
+        "Scenario analysis",
+        "Summary report generation",
+        "FII / DII sentiment",
+        "Option-chain analysis",
+        "Greeting / intent routing",
+        "Existing-analysis recall",
+    ]
+    tcols = st.columns(3)
+    for i, tool in enumerate(tools):
+        tcols[i % 3].markdown(f"- {tool}")
+
+    # ── Data Sources ──
+    bx_header("Data Sources", "bx-data", level=4)
+    st.markdown(
+        "- **Market data**: Yahoo Finance (yfinance)\n"
+        "- **Fundamentals**: screener.in (scraped)\n"
+        "- **Web search & news**: Tavily\n"
+        "- **Social sentiment**: Reddit, Twitter/X, news feeds\n"
+        "- **Charts & drawings**: TradingView MCP + drawing engine"
+    )
+
+    # ── Integration health (presence only — no secret values) ──
+    bx_header("Integrations", "bx-plug", level=4)
+    integrations = {
+        "OpenRouter (LLM)": openrouter_keys > 0,
+        "Google AI": google_keys > 0,
+        "Tavily Search": _present("TAVILY_API_KEY"),
+        "PostgreSQL DB": _present("DB_HOST", "DB_NAME"),
+        "LangSmith Tracing": _present("LANGSMITH_API_KEY"),
+    }
+    icols = st.columns(2)
+    for i, (name, ok) in enumerate(integrations.items()):
+        icols[i % 2].markdown(f"{'🟢' if ok else '⚪'} **{name}** — {'Connected' if ok else 'Not configured'}")
+
+    # ── Runtime ──
+    bx_header("Runtime", "bx-terminal", level=4)
+    import sys as _sys
+    import platform as _platform
+
+    def _ver(pkg: str) -> str:
+        try:
+            from importlib.metadata import version
+            return version(pkg)
+        except Exception:
+            return "—"
+
+    r1, r2, r3 = st.columns(3)
+    r1.metric("Python", _platform.python_version())
+    r2.metric("Streamlit", _ver("streamlit"))
+    r3.metric("pydantic-ai", _ver("pydantic-ai"))
 
 # Footer
 st.markdown("""

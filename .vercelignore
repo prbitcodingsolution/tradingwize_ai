@@ -3,7 +3,7 @@
 # news_summary) are included so their /docs endpoints show up. Heavy lazy
 # imports (yfinance, pandas, psycopg2, TA-Lib) may 500 at runtime — that's
 # expected; module-level boot is what matters for /docs registration.
-# Excluded: streamlit app, agent1, MCP scripts, generated content, downloads.
+# Excluded: streamlit app, agent, MCP scripts, generated content, downloads.
 
 # Generated/downloaded content (largest offenders)
 downloads/
@@ -25,7 +25,7 @@ indian_stocks_list*.txt
 stock_list_sample.txt
 
 # Streamlit app, agent, MCP, finrobot, alembic — not needed for the FastAPI
-agent1.py
+agent.py
 app_advanced.py
 mcp_agent.py
 mcp_config.json

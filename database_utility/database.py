@@ -113,7 +113,7 @@ class StockDatabase:
         """Ensure the stock_analysis schema is up to date.
 
         Retained for backward compatibility with existing callers
-        (agent1.py, app_advanced.py, bulk utilities). Schema DDL now
+        (agent.py, app_advanced.py, bulk utilities). Schema DDL now
         lives entirely in Alembic migrations under ``alembic/versions/``
         — this method just runs ``alembic upgrade head``.
         """

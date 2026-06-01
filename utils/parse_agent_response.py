@@ -2,7 +2,7 @@
 
 The agent returns a long formatted string assembled by
 `tools.py::format_data_for_report` plus the expert opinion and screener
-summary injected by `agent1.py::analyze_stock_request`. The dashboard
+summary injected by `agent.py::analyze_stock_request`. The dashboard
 already has most of this data in a structured `CompanyData` object, so
 this parser focuses on the pieces that are ONLY available in the raw
 text: the "Selected:" line, the expert opinion and the Screener.in
